@@ -1,0 +1,38 @@
+[project]
+name = "child-time-keeper"
+version = "0.1.0"
+description = "Screen-time keeper: blocks the computer until a parent enters an authenticator (TOTP) code."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "kivy==2.3.1",
+    "qrcode==8.2",
+    "jeepney==0.9.0; sys_platform == 'linux'",
+    "sounddevice==0.5.2",
+    "pyotp==2.9.0",
+    "pydantic>=2.10,<3",
+    "platformdirs>=4.3",
+    "filelock>=3.16",
+]
+
+[project.scripts]
+child-time-keeper = "child_time_keeper.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+build = [
+    "pyinstaller>=6.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["child_time_keeper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

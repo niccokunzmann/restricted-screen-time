@@ -1,0 +1,57 @@
+app-id: io.github.childtimekeeper.ChildTimeKeeper
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: child-time-keeper
+finish-args:
+  # Kivy/SDL2 window. X11 (also via XWayland) is used because only X11 lets an
+  # app keep itself fullscreen and on top; native Wayland forbids that.
+  - --socket=x11
+  - --share=ipc
+  - --device=dri
+  # Voice messages: recording and playback
+  - --socket=pulseaudio
+  # Lock screen / standby / shutdown via systemd-logind
+  - --system-talk-name=org.freedesktop.login1
+  # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  # Register itself to start at login (~/.config/autostart)
+  - --filesystem=xdg-config/autostart:create
+modules:
+  - name: portaudio
+    config-opts:
+      - --disable-static
+      - --without-jack
+      - --without-oss
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - '*.la'
+    sources:
+      - type: archive
+        url: https://github.com/PortAudio/portaudio/archive/refs/tags/v19.7.0.tar.gz
+        sha256: 5af29ba58bbdbb7bbcefaaecc77ec8fc413f0db6f4c4e286c40c3e1b83174fa0
+
+  # Generated from uv.lock by tools/gen_flatpak_deps.py (make flatpak-deps)
+  - python3-deps.json
+
+  - name: child-time-keeper
+    buildsystem: simple
+    build-commands:
+      - mkdir -p ${FLATPAK_DEST}/share/child-time-keeper
+      - cp -r child_time_keeper ${FLATPAK_DEST}/share/child-time-keeper/
+      - install -Dm755 packaging/linux/child-time-keeper.sh ${FLATPAK_DEST}/bin/child-time-keeper
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .venv
+          - .flatpak-builder
+          - build-dir
+          - repo
+          - site
+          - dist

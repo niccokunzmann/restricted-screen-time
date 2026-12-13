@@ -1,0 +1,191 @@
+import pytest
+
+from child_time_keeper import totp
+from child_time_keeper.config import (Session, Settings, UnlockMinutes,
+                                      ValidationError, VoiceMessage, check)
+from child_time_keeper.controller import (BLOCKING, PAUSED, SETUP, UNLOCKED,
+                                          COOLDOWN_SECONDS, MAX_FAILURES,
+                                          Controller)
+
+
+# ------------------------------------------------------------------ TOTP
+
+def test_verify_window_and_replay():
+    s = totp.new_secret()
+    now = 1_000_000.0
+    code = totp.totp(s, now)
+    step = totp.verify(s, code, now=now)
+    assert step is not None
+    assert totp.verify(s, code, now=now + 30) == step            # drift tolerated
+    assert totp.verify(s, code, now=now + 120) is None            # too old
+    assert totp.verify(s, code, now=now, last_step=step) is None  # replay
+    assert totp.verify(s, "12345", now=now) is None
+    assert totp.verify(s, "abcdef", now=now) is None
+
+
+def test_provisioning_uri():
+    uri = totp.provisioning_uri("ABCDEFGHIJKLMNOP", "Unlock: Homework (30 min)", "CTK")
+    assert uri.startswith("otpauth://totp/CTK:Unlock%20Homework%20%2830%20min%29?")
+    assert "secret=ABCDEFGHIJKLMNOP" in uri and "issuer=CTK" in uri
+
+
+# ------------------------------------------------------------------ validation
+
+def make_session(name="Homework", minutes=30):
+    return Session(name=name, minutes=minutes,
+                   unlock_secret=totp.new_secret(), settings_secret=totp.new_secret())
+
+
+@pytest.mark.parametrize("value", ["", "0", "1441", "-1", "1.5", "abc", "9999999"])
+def test_unlock_minutes_rejects(value):
+    with pytest.raises(ValidationError):
+        check(UnlockMinutes, value, "x")
+
+
+def test_unlock_minutes_accepts_text():
+    assert check(UnlockMinutes, "45", "x") == 45
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("laptop_name", "bad name!"), ("laptop_name", ""), ("grace_seconds", 5),
+    ("grace_seconds", "abc"), ("block_action", "explode"), ("timer_seconds", 0),
+    ("default_unlock_minutes", 2000),
+])
+def test_settings_rejects(field, bad):
+    data = Settings(laptop_name="kid@laptop", sessions=[make_session()]).model_dump()
+    data[field] = bad
+    with pytest.raises(ValidationError):
+        Settings.parse(data)
+
+
+def test_settings_cross_checks():
+    base = Settings(laptop_name="kid@laptop", sessions=[make_session()]).model_dump()
+    with pytest.raises(ValidationError, match="Show timer"):
+        Settings.parse({**base, "timer_seconds": 30, "grace_seconds": 20})
+    with pytest.raises(ValidationError):
+        Settings.parse({**base, "block_action": "none", "maximize_foreground": False})
+    dup = make_session("homework").model_dump()
+    with pytest.raises(ValidationError):
+        Settings.parse({**base, "sessions": base["sessions"] + [dup]})
+    with pytest.raises(ValueError):
+        secret = totp.new_secret()
+        Session(name="x", minutes=5, unlock_secret=secret, settings_secret=secret)
+
+
+def test_roundtrip():
+    s = Settings(sessions=[make_session()],
+                 voice_messages=[VoiceMessage(trigger="before", file="abc.wav")])
+    assert Settings.parse(s.model_dump(mode="json")) == s
+
+
+# ------------------------------------------------------------------ controller
+
+class Rec:
+    def __init__(self):
+        self.states, self.actions, self.voices = [], [], []
+
+    def on_state_changed(self, state): self.states.append(state)
+    def on_block_action(self, action): self.actions.append(action)
+    def on_play_voice(self, msg): self.voices.append(msg.id)
+    def on_settings_changed(self): pass
+
+
+class Clock:
+    def __init__(self): self.t = 1_700_000_000.0
+    def __call__(self): return self.t
+
+
+def make_ctrl(**kw):
+    session = make_session(minutes=10)
+    settings = Settings(sessions=[session], **kw)
+    rec, clock = Rec(), Clock()
+    ctrl = Controller(settings, rec, save=lambda _s: None, clock=clock)
+    return ctrl, rec, clock, session
+
+
+def run(ctrl, seconds, clock=None, step=1.0):
+    for _ in range(int(seconds / step)):
+        if clock:
+            clock.t += step
+        ctrl.tick(step)
+
+
+def test_setup_when_unregistered():
+    ctrl = Controller(Settings(), Rec(), save=lambda _s: None)
+    ctrl.start()
+    assert ctrl.state == SETUP
+
+
+def test_block_grace_and_action_cycle():
+    ctrl, rec, clock, _ = make_ctrl(grace_seconds=60, timer_seconds=20)
+    ctrl.start()
+    assert ctrl.state == BLOCKING
+    run(ctrl, 39)
+    assert not ctrl.timer_visible
+    run(ctrl, 2)
+    assert ctrl.timer_visible
+    run(ctrl, 19)
+    assert rec.actions == ["lock"]
+    run(ctrl, 60)
+    assert rec.actions == ["lock", "lock"]
+
+
+def test_suspend_gap_does_not_count():
+    ctrl, rec, _, _ = make_ctrl(grace_seconds=60)
+    ctrl.start()
+    ctrl.tick(3600)          # machine was suspended for an hour
+    assert rec.actions == [] and ctrl.grace_left > 55
+
+
+def test_unlock_settings_codes_and_countdown():
+    voice = VoiceMessage(trigger="before", file="a.wav", minutes_before=5)
+    ctrl, rec, clock, session = make_ctrl()
+    ctrl.settings.voice_messages.append(voice)
+    ctrl.start()
+    res = ctrl.submit_code(totp.totp(session.settings_secret, clock.t))
+    assert res.kind == "settings" and ctrl.settings_open and ctrl.state == BLOCKING
+    run(ctrl, 300)
+    assert rec.actions == []           # grace frozen while settings are open
+    ctrl.close_settings()
+    clock.t += 31
+    res = ctrl.submit_code(totp.totp(session.unlock_secret, clock.t))
+    assert res.kind == "unlock" and ctrl.state == UNLOCKED
+    assert ctrl.remaining == 600
+    # replay of the same code is rejected
+    assert ctrl.submit_code(totp.totp(session.unlock_secret, clock.t)).kind == "invalid"
+    run(ctrl, 300, clock)
+    assert rec.voices == [voice.id]
+    run(ctrl, 300, clock)
+    assert ctrl.state == BLOCKING
+
+
+def test_cooldown_after_failures():
+    ctrl, _, clock, session = make_ctrl()
+    ctrl.start()
+    for _ in range(MAX_FAILURES - 1):
+        assert ctrl.submit_code("000000").kind in ("invalid",)
+    assert ctrl.submit_code("000000").kind == "cooldown"
+    good = totp.totp(session.unlock_secret, clock.t)
+    assert ctrl.submit_code(good).kind == "cooldown"
+    run(ctrl, COOLDOWN_SECONDS + 1)
+    assert ctrl.submit_code(good).kind == "unlock"
+
+
+def test_pause():
+    ctrl, rec, clock, _ = make_ctrl()
+    ctrl.start()
+    ctrl.settings.paused, ctrl.settings.pause_until = True, clock.t + 120
+    run(ctrl, 60, clock)
+    assert ctrl.state == PAUSED and rec.actions == []
+    run(ctrl, 62, clock)
+    assert ctrl.state == BLOCKING and not ctrl.settings.paused
+
+
+def test_resume_after_restart():
+    ctrl, _, clock, session = make_ctrl()
+    ctrl.start({"state": UNLOCKED, "remaining": 200, "session": session.id,
+                "saved_at": clock.t - 60})
+    assert ctrl.state == UNLOCKED and ctrl.remaining == 200
+    ctrl2, _, clock2, _ = make_ctrl()
+    ctrl2.start({"state": UNLOCKED, "remaining": 200, "saved_at": clock2.t - 7200})
+    assert ctrl2.state == BLOCKING

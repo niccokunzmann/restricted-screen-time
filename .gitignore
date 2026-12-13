@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.flatpak-builder/
+build-dir/
+repo/
+site/
+build/
+dist/
+*.flatpak
+flatpak-repo-private.asc
+flatpak-repo-public.asc

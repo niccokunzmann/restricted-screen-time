@@ -1,0 +1,150 @@
+# Child Time Keeper
+
+A screen-time keeper for Linux, Windows and macOS. It starts at login and
+blocks the computer when the allowed time is used up. A parent unlocks it with
+a 6-digit code from an authenticator app (Google Authenticator, Microsoft
+Authenticator, Aegis, FreeOTP, 2FAS, ...). A second, different code opens the
+settings.
+
+Written in Python with [Kivy](https://kivy.org), which can also target
+Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
+
+## How it works
+
+1. **First start:** register a session. The app shows two QR codes (plus the
+   keys as text for manual entry):
+   * **Unlock code**: unlocks the computer for the session's time
+   * **Settings code**: opens the settings
+
+   The authenticator entry's name contains the session name, its time and the
+   laptop name, for example `Unlock Homework (30 min) kid@laptop`. Enter the
+   current code of both entries to confirm. The settings open afterwards.
+2. **Blocked:** the app goes fullscreen and stays on top (configurable). There
+   is a grace period (default 60 s) to enter a code. A countdown appears only
+   in the last seconds (default 20 s). When the grace period runs out, the
+   configured action runs: **lock screen**, **standby** or **shut down**
+   (or nothing, overlay only). The cycle then repeats.
+3. **Unlocked:** the window minimizes and counts down the session's time. Voice
+   messages play X minutes before the lock and when the lock becomes active.
+
+### Settings
+
+| Setting | Range / options |
+| --- | --- |
+| Laptop name | `user@laptop` form, default `<user>@<hostname>` |
+| Default unlock time for new sessions | 1–1440 min |
+| Maximize app and keep it in the foreground | yes / no |
+| Action after the grace period | lock screen, standby, shut down, nothing |
+| Lock after X seconds (grace period) | 10–600 s |
+| Show timer for the last X seconds | 1 s up to the grace period |
+| Pause blocking | on/off, for 0–1440 min (0 = until switched off) |
+| Sessions | add (with new QR codes), remove, "unlock now" |
+| Voice messages | record; play X min before the lock or when it becomes active |
+
+Every input is validated: number fields accept digits only and are
+range-checked, names accept only allowed characters, and cross-field rules are
+enforced (for example, the timer can't be longer than the grace period). The
+stored config is validated again on load.
+
+Other protections: a code that was used once is rejected (replay
+protection). After 5 wrong codes there is a 30 s cool-down. The window can't be
+closed or quit with Escape. Time spent in standby doesn't count. After a crash
+or a quick reboot (within 10 min) the remaining time is restored. Otherwise the
+app starts blocked.
+
+## Install (Linux, Flatpak)
+
+Install page: <https://niccokunzmann.github.io/restricted-screen-time/>
+
+```sh
+flatpak install --user https://niccokunzmann.github.io/restricted-screen-time/io.github.childtimekeeper.ChildTimeKeeper.flatpakref
+```
+
+Start it once from the app menu. It then registers itself in
+`~/.config/autostart` and starts at every login. A Flatpak can't run install
+scripts, so this happens on first start.
+
+### Why Flatpak works for this
+
+| Needs | Flatpak permission |
+| --- | --- |
+| Lock screen | `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` (session bus), logind `Session.Lock` |
+| Standby / shut down | `--system-talk-name=org.freedesktop.login1` (`Suspend` / `PowerOff`; polkit allows the active local user) |
+| Autostart | `--filesystem=xdg-config/autostart:create` |
+| Fullscreen and always on top | `--socket=x11` (works on X11 and through XWayland) |
+| Voice messages | `--socket=pulseaudio` |
+
+## Native install (alternative to Flatpak)
+
+```sh
+sudo make install      # private Python + venv in /usr/local/share/child-time-keeper,
+                       # autostart entry in /etc/xdg/autostart
+sudo make uninstall
+```
+
+Needs [uv](https://docs.astral.sh/uv/). Recording voice messages needs PortAudio
+(`apt install libportaudio2` / `dnf install portaudio`).
+
+## Windows and macOS
+
+CI builds `ChildTimeKeeper-windows.exe` and `ChildTimeKeeper-macos.zip` with
+PyInstaller and offers them on the Pages site. Autostart uses the
+`HKCU\...\Run` registry key or a LaunchAgent. On macOS, allow microphone access
+for voice messages, and Accessibility access for the lock shortcut.
+
+## Development
+
+```sh
+make sync       # uv sync
+make test       # unit tests
+make run-dry    # throw-away config, actions are only logged (CTK_DRY_RUN=1)
+make flatpak    # build and install the Flatpak locally (needs flatpak-builder)
+```
+
+Environment variables: `CTK_DRY_RUN=1` (don't really lock or shut down),
+`CTK_NO_AUTOSTART=1`, `CTK_CONFIG_DIR=<dir>`.
+
+After changing dependencies, run `make flatpak-deps`. It regenerates
+`packaging/flatpak/python3-deps.json` (offline wheel sources with sha256)
+from `uv.lock`, and CI checks that this file is up to date.
+
+### Libraries used
+
+| Job | Library |
+| --- | --- |
+| UI (desktop, later Android/iOS) | `kivy` |
+| Authenticator codes (RFC 6238) and `otpauth://` URIs | `pyotp` |
+| QR codes | `qrcode` |
+| Settings model and validation | `pydantic` |
+| Config location per OS | `platformdirs` |
+| Single instance | `filelock` |
+| D-Bus (lock, suspend, shutdown on Linux) | `jeepney` |
+| Voice recording | `sounddevice` (PortAudio) |
+
+Autostart and the lock/standby/shutdown calls are small modules of our own.
+The existing packages (`onboot`, `system-commander`) don't work inside Flatpak
+or on Windows.
+
+## Publishing on GitHub Pages
+
+1. Push this repository to GitHub, branch `main`.
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Recommended: sign the Flatpak repository. Run `make gpg-key` and store
+   the private key as the repository secret `FLATPAK_GPG_PRIVATE_KEY`.
+   Without it the repository is unsigned and users must add it with
+   `--no-gpg-verify`.
+4. Every push to `main` runs `.github/workflows/build.yml`. It runs the tests,
+   builds the Flatpak repository and bundle, builds the Windows/macOS apps, and
+   deploys everything plus an install page to Pages.
+
+## Limitations
+
+* **A determined child with technical skills can get around it.** The app
+  runs as the logged-in user, so that user can kill the process or read the
+  stored secrets (`~/.var/app/<id>/config/...`). For a hard guarantee, give the
+  child a separate standard (non-admin) account and combine this app with
+  OS-level parental controls.
+* **On a pure Wayland session** (no XWayland) apps can't force themselves
+  fullscreen or on top. The lock, standby and shutdown actions still work.
+* Phone and laptop clocks must be roughly in sync (±30 s are tolerated).
+* The UI is English only for now.

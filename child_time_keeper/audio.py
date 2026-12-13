@@ -1,0 +1,129 @@
+"""Voice message recording (sounddevice/PortAudio) and playback (Kivy)."""
+
+from __future__ import annotations
+
+import ctypes.util
+import logging
+import threading
+import uuid
+import wave
+from pathlib import Path
+
+from .config import LIMITS, voice_dir
+
+log = logging.getLogger(__name__)
+
+SAMPLE_RATE = 22050
+MAX_SECONDS = LIMITS["voice_record_seconds"][1]
+
+_sd = None
+_sd_error = ""
+
+
+def _load_sounddevice():
+    global _sd, _sd_error
+    if _sd is not None or _sd_error:
+        return _sd
+    original = ctypes.util.find_library
+
+    def find_library(name):
+        found = original(name)
+        if found is None and name == "portaudio":
+            # Inside Flatpak, ldconfig does not list /app/lib.
+            for cand in ("/app/lib/libportaudio.so.2", "/app/lib/libportaudio.so"):
+                if Path(cand).exists():
+                    return cand
+        return found
+
+    ctypes.util.find_library = find_library
+    try:
+        import sounddevice
+        _sd = sounddevice
+    except Exception as exc:  # noqa: BLE001 - OSError if PortAudio is missing
+        _sd_error = f"Recording is not available: {exc}"
+        log.warning(_sd_error)
+    finally:
+        ctypes.util.find_library = original
+    return _sd
+
+
+def recording_available() -> tuple[bool, str]:
+    return (_load_sounddevice() is not None, _sd_error)
+
+
+class Recorder:
+    def __init__(self):
+        self._chunks: list[bytes] = []
+        self._stream = None
+        self._lock = threading.Lock()
+        self.frames = 0
+
+    @property
+    def recording(self) -> bool:
+        return self._stream is not None
+
+    @property
+    def seconds(self) -> float:
+        return self.frames / SAMPLE_RATE
+
+    def _callback(self, indata, frames, _time, _status):
+        with self._lock:
+            if self.frames < MAX_SECONDS * SAMPLE_RATE:
+                self._chunks.append(bytes(indata))
+                self.frames += frames
+
+    def start(self) -> None:
+        sd = _load_sounddevice()
+        if sd is None:
+            raise RuntimeError(_sd_error)
+        self._chunks, self.frames = [], 0
+        self._stream = sd.RawInputStream(samplerate=SAMPLE_RATE, channels=1,
+                                         dtype="int16", callback=self._callback)
+        self._stream.start()
+
+    def stop(self) -> str | None:
+        """Stop and save. Returns the file name inside voice_dir(), or None if empty."""
+        if self._stream is None:
+            return None
+        try:
+            self._stream.stop()
+            self._stream.close()
+        finally:
+            self._stream = None
+        with self._lock:
+            data = b"".join(self._chunks)
+        if len(data) < SAMPLE_RATE // 2:  # < 0.25 s
+            return None
+        voice_dir().mkdir(parents=True, exist_ok=True)
+        name = f"{uuid.uuid4().hex[:12]}.wav"
+        with wave.open(str(voice_dir() / name), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(SAMPLE_RATE)
+            wav.writeframes(data)
+        return name
+
+
+_playing = []
+
+
+def play(path: Path) -> None:
+    from kivy.core.audio import SoundLoader
+    if not Path(path).exists():
+        log.warning("Voice file missing: %s", path)
+        return
+    sound = SoundLoader.load(str(path))
+    if sound is None:
+        log.warning("Cannot play %s", path)
+        return
+    sound.volume = 1.0
+    _playing.append(sound)
+    del _playing[:-4]   # keep references so playback isn't garbage collected
+    sound.play()
+
+
+def delete(file_name: str) -> None:
+    try:
+        (voice_dir() / file_name).unlink()
+    except OSError:
+        pass

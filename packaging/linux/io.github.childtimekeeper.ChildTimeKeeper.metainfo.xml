@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.childtimekeeper.ChildTimeKeeper</id>
+  <name>Child Time Keeper</name>
+  <summary>Blocks the computer when the screen time is over</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Child Time Keeper starts at login and blocks the computer when the allowed
+      time is used up. A parent unlocks it with a code from an authenticator app
+      (TOTP). A second, different code opens the settings.
+    </p>
+    <ul>
+      <li>Sessions with their own unlock time and authenticator codes</li>
+      <li>Fullscreen block screen, then lock, standby or shut down</li>
+      <li>Recorded voice reminders before the lock</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.childtimekeeper.ChildTimeKeeper.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-13"/>
+  </releases>
+</component>
