@@ -17,13 +17,25 @@ env:
   IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
+  # All test jobs and (on tags) all build jobs start at the same time.
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run --python ${{ matrix.python }} pytest -q -n auto
+
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
-      - run: uv run pytest -q
       - name: Flatpak dependency list matches uv.lock
         run: |
           uv run python tools/gen_flatpak_deps.py
@@ -38,7 +50,6 @@ jobs:
             || { echo "::error::metainfo.xml has no <release version=\"$VERSION\">"; exit 1; }
 
   flatpak:
-    needs: test
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     container:
@@ -81,7 +92,6 @@ jobs:
           path: child-time-keeper.flatpak
 
   desktop:
-    needs: test
     if: startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
@@ -109,9 +119,12 @@ jobs:
           path: ${{ matrix.out }}
 
   release:
-    # Publishes even if a Windows/macOS build failed; the Linux build is required.
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.flatpak.result == 'success'
-    needs: [flatpak, desktop]
+    # Requires tests, checks and the Linux build; publishes even if a
+    # Windows/macOS build failed.
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/v') && needs.test.result == 'success' &&
+      needs.checks.result == 'success' && needs.flatpak.result == 'success'
+    needs: [test, checks, flatpak, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub release
