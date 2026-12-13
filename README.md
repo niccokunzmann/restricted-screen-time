@@ -88,7 +88,7 @@ Needs [uv](https://docs.astral.sh/uv/). Recording voice messages needs PortAudio
 ## Windows and macOS
 
 CI builds `ChildTimeKeeper-windows.exe` and `ChildTimeKeeper-macos.zip` with
-PyInstaller and offers them on the Pages site. Autostart uses the
+PyInstaller and attaches them to each GitHub release. Autostart uses the
 `HKCU\...\Run` registry key or a LaunchAgent. On macOS, allow microphone access
 for voice messages, and Accessibility access for the lock shortcut.
 
@@ -125,17 +125,36 @@ Autostart and the lock/standby/shutdown calls are small modules of our own.
 The existing packages (`onboot`, `system-commander`) don't work inside Flatpak
 or on Windows.
 
-## Publishing on GitHub Pages
+## Releasing
 
-1. Push this repository to GitHub, branch `main`.
-2. Settings → Pages → Source: **GitHub Actions**.
-3. Recommended: sign the Flatpak repository. Run `make gpg-key` and store
-   the private key as the repository secret `FLATPAK_GPG_PRIVATE_KEY`.
-   Without it the repository is unsigned and users must add it with
-   `--no-gpg-verify`.
-4. Every push to `main` runs `.github/workflows/build.yml`. It runs the tests,
-   builds the Flatpak repository and bundle, builds the Windows/macOS apps, and
-   deploys everything plus an install page to Pages.
+Tests run on every push. Everything else happens only for version tags:
+
+1. Set the new version in `pyproject.toml` and add a `<release>` entry to
+   `packaging/linux/io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml`.
+   CI checks that both match the tag.
+2. `git tag v0.2.0 && git push origin v0.2.0`
+
+The workflow `.github/workflows/build.yml` then:
+
+* builds the Flatpak repository and bundle, and the Windows and macOS apps,
+* creates a GitHub release with `child-time-keeper.flatpak`,
+  `ChildTimeKeeper-windows.exe` and `ChildTimeKeeper-macos.zip` attached,
+* builds the Hugo site in `website/` and deploys it to GitHub Pages. The site
+  contains the Flatpak OSTree repository (`repo/`) and the Hugo-generated
+  `.flatpakref` / `.flatpakrepo` files. Its download links point to
+  `releases/latest/download/<file>`, so they always serve the newest release.
+
+Recommended: sign the Flatpak repository. Run `make gpg-key` and store the
+private key as the repository secret `FLATPAK_GPG_PRIVATE_KEY`. Without it the
+repository is unsigned and users add it with `--no-gpg-verify`.
+
+### Website
+
+The site is a Hugo project in `website/`. Pages are Markdown in
+`website/content/`, and the templates are in `website/layouts/`.
+`packaging/pages/prepare_site.py` puts the Flatpak repository and the release
+data into `website/generated/` (git-ignored), which Hugo mounts into the site.
+Preview it locally with `make site-serve` (needs a built `./repo`, from `make flatpak`).
 
 ## Limitations
 

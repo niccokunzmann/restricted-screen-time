@@ -1,17 +1,20 @@
 name: Build and publish
 
+# Tests run on every push and pull request.
+# Building and publishing run only for version tags (v1.2.3):
+#   git tag v0.2.0 && git push origin v0.2.0
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
   APP_ID: io.github.childtimekeeper.ChildTimeKeeper
+  IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
   test:
@@ -25,9 +28,18 @@ jobs:
         run: |
           uv run python tools/gen_flatpak_deps.py
           git diff --exit-code packaging/flatpak/python3-deps.json
+      - name: Tag matches the version in pyproject.toml and metainfo
+        if: env.IS_RELEASE == 'true'
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "^version = \"$VERSION\"" pyproject.toml \
+            || { echo "::error::pyproject.toml version is not $VERSION"; exit 1; }
+          grep -q "<release version=\"$VERSION\"" packaging/linux/$APP_ID.metainfo.xml \
+            || { echo "::error::metainfo.xml has no <release version=\"$VERSION\">"; exit 1; }
 
   flatpak:
     needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
@@ -58,14 +70,19 @@ jobs:
           flatpak build-bundle $GPG_ARGS \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
             repo child-time-keeper.flatpak $APP_ID stable
-          tar -cf flatpak-repo.tar repo child-time-keeper.flatpak $( [ -f public.gpg ] && echo public.gpg )
+          tar -cf flatpak-repo.tar repo $( [ -f public.gpg ] && echo public.gpg )
       - uses: actions/upload-artifact@v4
         with:
-          name: flatpak
+          name: flatpak-repo
           path: flatpak-repo.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: child-time-keeper.flatpak
 
   desktop:
     needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
@@ -88,17 +105,16 @@ jobs:
         run: ditto -c -k --keepParent dist/ChildTimeKeeper.app ${{ matrix.out }}
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ runner.os }}
+          name: release-${{ runner.os }}
           path: ${{ matrix.out }}
 
-  pages:
-    # The Linux repo is published even if a Windows/macOS build failed.
-    if: >-
-      always() && needs.flatpak.result == 'success' && github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+  release:
+    # Publishes even if a Windows/macOS build failed; the Linux build is required.
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.flatpak.result == 'success'
     needs: [flatpak, desktop]
     runs-on: ubuntu-latest
     permissions:
+      contents: write   # create the GitHub release
       pages: write
       id-token: write
     environment:
@@ -112,18 +128,29 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - run: tar -xf artifacts/flatpak/flatpak-repo.tar
+      # 1. GitHub release first, so the site's releases/latest links work.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "Child Time Keeper $GITHUB_REF_NAME" \
+            $(find artifacts/release-* -type f)
+      # 2. Hugo site with the Flatpak repository.
+      - name: Install Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.172.2"
       - id: pages
         uses: actions/configure-pages@v5
       - name: Build site
         run: |
-          python3 packaging/pages/build_site.py --repo repo --out site \
-            --url "${{ steps.pages.outputs.base_url }}" \
-            --bundle child-time-keeper.flatpak \
-            $( [ -f public.gpg ] && echo --gpg-public-key public.gpg ) \
-            --extra $(find artifacts -name 'ChildTimeKeeper-*' -type f)
+          tar -xf artifacts/flatpak-repo/flatpak-repo.tar
+          python3 packaging/pages/prepare_site.py --repo repo --version "$GITHUB_REF_NAME" \
+            $( [ -f public.gpg ] && echo --gpg-public-key public.gpg )
+          hugo --source website --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: website/public
       - id: deploy
         uses: actions/deploy-pages@v4

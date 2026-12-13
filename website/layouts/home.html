@@ -1,0 +1,21 @@
+{{ define "main" }}
+<section class="intro">
+  {{ .Content }}
+</section>
+
+<section id="install">
+  <h2>Install on Linux (Flatpak)</h2>
+  {{ partial "install.html" . }}
+</section>
+
+<section id="downloads">
+  <h2>Downloads</h2>
+  <p>Files of the latest release{{ with hugo.Data.release.version }} ({{ . }}){{ end }}:</p>
+  <ul class="downloads">
+    {{ range site.Params.downloads }}
+    <li><a href="{{ site.Params.source }}/releases/latest/download/{{ .file }}">{{ .label }}</a>
+      <code>{{ .file }}</code></li>
+    {{ end }}
+  </ul>
+</section>
+{{ end }}

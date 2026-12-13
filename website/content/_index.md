@@ -1,0 +1,21 @@
+---
+title: Child Time Keeper
+---
+
+# Screen time, unlocked by a parent's phone
+
+**Child Time Keeper** starts when the computer starts and blocks it when the
+allowed time is used up. A parent unlocks it with a 6-digit code from an
+authenticator app on their phone (Google Authenticator, Microsoft
+Authenticator, Aegis, FreeOTP, 2FAS, ...). No account, no cloud, no internet
+connection needed.
+
+- **Sessions:** for example "Homework, 30 min" or "Gaming, 60 min". Each
+  session has its own unlock code.
+- **A separate settings code**, so the unlock code can't be used to change
+  the settings.
+- **When the time is up:** fullscreen block screen, then lock, standby or
+  shut down.
+- **Voice reminders** recorded by a parent, played before the lock.
+
+Runs on Linux, Windows and macOS. See [how it works](how-it-works/).

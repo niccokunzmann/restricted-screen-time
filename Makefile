@@ -5,9 +5,10 @@ SYSCONFDIR ?= /etc
 APPDIR     := $(PREFIX)/share/child-time-keeper
 PYTHON_VER := 3.13
 UV         ?= uv
+HUGO       ?= hugo
 
 .PHONY: help sync run run-dry test flatpak-deps flatpak flatpak-bundle flatpak-run \
-        site gpg-key install uninstall clean
+        site site-serve gpg-key install uninstall clean
 
 help:
 	@echo "Development (uses uv):"
@@ -19,7 +20,8 @@ help:
 	@echo "  make flatpak-deps   regenerate packaging/flatpak/python3-deps.json from uv.lock"
 	@echo "  make flatpak        build and install the Flatpak for the current user"
 	@echo "  make flatpak-bundle build child-time-keeper.flatpak (single-file installer)"
-	@echo "  make site           build the GitHub Pages site into ./site (needs a built repo)"
+	@echo "  make site           build the Hugo site into website/public (needs ./repo)"
+	@echo "  make site-serve     preview the Hugo site at http://localhost:1313/"
 	@echo "  make gpg-key        create a signing key for the Flatpak repository"
 	@echo "Native install (alternative to Flatpak, needs root):"
 	@echo "  sudo make install   install to $(PREFIX) with a system-wide autostart entry"
@@ -57,9 +59,12 @@ flatpak-run:
 	flatpak run $(APP_ID)
 
 site:
-	python3 packaging/pages/build_site.py --repo repo --out site \
-		--url $${SITE_URL:-http://localhost:8000/} \
-		$$( [ -f child-time-keeper.flatpak ] && echo --bundle child-time-keeper.flatpak )
+	python3 packaging/pages/prepare_site.py --repo repo
+	$(HUGO) --source website
+
+site-serve:
+	python3 packaging/pages/prepare_site.py --repo repo
+	$(HUGO) server --source website --baseURL http://localhost:1313/
 
 gpg-key:
 	@./tools/make_gpg_key.sh
@@ -96,4 +101,5 @@ uninstall:
 		$(SYSCONFDIR)/xdg/autostart/$(APP_ID).desktop
 
 clean:
-	rm -rf build-dir .flatpak-builder repo site dist build child-time-keeper.flatpak
+	rm -rf build-dir .flatpak-builder repo dist build child-time-keeper.flatpak \
+		website/public website/generated

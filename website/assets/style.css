@@ -1,0 +1,22 @@
+:root { --fg: #1b1d24; --muted: #5b6070; --accent: #338cf2; --bg: #fff; --code: #1b1d24; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.6 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+header, main, footer { max-width: 48rem; margin: 0 auto; padding: 0 1.25rem; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+         padding-top: 1.25rem; padding-bottom: 1.25rem; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.25rem;
+         color: var(--fg); text-decoration: none; }
+nav a { margin-left: 1rem; color: var(--muted); text-decoration: none; }
+nav a:hover, a { color: var(--accent); }
+h1, h2 { line-height: 1.25; }
+h2 { margin-top: 2.5rem; }
+pre { background: var(--code); color: #e8e8e8; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+code { font-size: .9em; }
+pre code { font-size: .85em; }
+.warn { background: #fff3cd; padding: .6rem 1rem; border-radius: 6px; }
+.downloads li { margin: .4rem 0; }
+.downloads code { color: var(--muted); margin-left: .5rem; }
+footer { color: var(--muted); font-size: .9rem; padding-top: 2rem; padding-bottom: 2rem;
+         margin-top: 3rem; border-top: 1px solid #e5e7eb; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #e5e7eb; }

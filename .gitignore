@@ -11,3 +11,7 @@ dist/
 *.flatpak
 flatpak-repo-private.asc
 flatpak-repo-public.asc
+website/generated/
+website/public/
+website/.hugo_build.lock
+website/resources/_gen/
