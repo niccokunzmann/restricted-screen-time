@@ -7,10 +7,8 @@ file can contain out-of-range values.
 from __future__ import annotations
 
 import getpass
-import json
 import os
 import socket
-import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -203,43 +201,3 @@ class Settings(_Model):
         if self.pause_until <= 0:
             return True
         return (time.time() if now is None else now) < self.pause_until
-
-
-# ---------------------------------------------------------------- storage
-
-
-def _atomic_write(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-", suffix=".json")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, indent=2)
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
-
-
-def load_settings() -> Settings:
-    path = config_dir() / "config.json"
-    if not path.exists():
-        return Settings()
-    return Settings.parse(json.loads(path.read_text(encoding="utf-8")))
-
-
-def save_settings(settings: Settings) -> None:
-    settings.validate_all()
-    _atomic_write(config_dir() / "config.json", settings.model_dump(mode="json"))
-
-
-def load_state() -> dict:
-    try:
-        data = json.loads((config_dir() / "state.json").read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def save_state(state: dict) -> None:
-    _atomic_write(config_dir() / "state.json", state)

@@ -3,11 +3,13 @@ name: Build and publish
 # Tests run on every push and pull request.
 # Building and publishing run only for version tags (v1.2.3):
 #   git tag v0.2.0 && git push origin v0.2.0
+# "Run workflow" (manual) builds everything as a check, without releasing.
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,7 +52,7 @@ jobs:
             || { echo "::error::metainfo.xml has no <release version=\"$VERSION\">"; exit 1; }
 
   flatpak:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
@@ -92,7 +94,7 @@ jobs:
           path: child-time-keeper.flatpak
 
   desktop:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:

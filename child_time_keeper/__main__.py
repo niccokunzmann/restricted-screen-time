@@ -8,7 +8,8 @@ import sys
 
 
 def main() -> int:
-    from .config import config_dir, load_settings
+    from .config import config_dir
+    from .storage import load_settings
 
     cfg = config_dir()
     cfg.mkdir(parents=True, exist_ok=True)
@@ -29,6 +30,10 @@ def main() -> int:
     os.environ.setdefault("KIVY_NO_ARGS", "1")
     os.environ.setdefault("KIVY_NO_CONSOLELOG", "1")
     os.environ.setdefault("KIVY_HOME", str(cfg / "kivy"))
+    # SDL would turn SIGTERM into a window-close request, which the app refuses,
+    # so logout/shutdown would wait until the app is force-killed. Let SIGTERM
+    # end the process normally; closing the window is still refused.
+    os.environ.setdefault("SDL_NO_SIGNAL_HANDLERS", "1")
     from kivy.config import Config
     Config.set("kivy", "exit_on_escape", "0")
     Config.set("kivy", "desktop", "1")

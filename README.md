@@ -108,6 +108,17 @@ After changing dependencies, run `make flatpak-deps`. It regenerates
 `packaging/flatpak/python3-deps.json` (offline wheel sources with sha256)
 from `uv.lock`, and CI checks that this file is up to date.
 
+### Settings database and migrations
+
+Settings, sessions, voice messages and the runtime state are stored in an SQLite
+database (`settings.sqlite3` in the config folder, readable by the user only).
+The schema is managed with migrations, as in Django. Numbered files in
+`child_time_keeper/migrations/` are applied in order at start-up and recorded in
+the database. Every migration has a `.rollback.sql`. To change the schema, never
+edit a released migration. Add `0002_<name>.sql` and `0002_<name>.rollback.sql`,
+with `-- depends: 0001_initial` at the top. The tables repeat pydantic's limits
+as `CHECK` constraints, so the database itself rejects invalid values.
+
 ### Libraries used
 
 | Job | Library |
@@ -116,6 +127,8 @@ from `uv.lock`, and CI checks that this file is up to date.
 | Authenticator codes (RFC 6238) and `otpauth://` URIs | `pyotp` |
 | QR codes | `qrcode` |
 | Settings model and validation | `pydantic` |
+| Settings database | `sqlite3` (standard library) |
+| Database migrations, Django style | `yoyo-migrations` |
 | Config location per OS | `platformdirs` |
 | Single instance | `filelock` |
 | D-Bus (lock, suspend, shutdown on Linux) | `jeepney` |
@@ -160,7 +173,7 @@ Preview it locally with `make site-serve` (needs a built `./repo`, from `make fl
 
 * **A determined child with technical skills can get around it.** The app
   runs as the logged-in user, so that user can kill the process or read the
-  stored secrets (`~/.var/app/<id>/config/...`). For a hard guarantee, give the
+  stored secrets (`~/.var/app/<id>/config/.../settings.sqlite3`). For a hard guarantee, give the
   child a separate standard (non-admin) account and combine this app with
   OS-level parental controls.
 * **On a pure Wayland session** (no XWayland) apps can't force themselves

@@ -22,8 +22,8 @@ from . import audio, autostart, system_actions, totp
 from .config import (APP_NAME, BLOCK_ACTION_LABELS, BLOCK_ACTIONS, LIMITS,
                      LAPTOP_NAME_MAX, NAME_MAX, Session, Settings,
                      LaptopName, Name, PauseMinutes, UnlockMinutes,
-                     ValidationError, VoiceMessage, VoiceMinutes, check,
-                     load_state, save_settings, save_state)
+                     ValidationError, VoiceMessage, VoiceMinutes, check)
+from .storage import load_state, save_settings, save_state
 from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
 from .qr import qr_texture
 from .widgets import (ACCENT, DANGER, MUTED, OK, Background, DigitInput,

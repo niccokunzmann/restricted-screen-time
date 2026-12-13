@@ -14,6 +14,7 @@ dependencies = [
     "pydantic>=2.10,<3",
     "platformdirs>=4.3",
     "filelock>=3.16",
+    "yoyo-migrations>=9",
 ]
 
 [project.scripts]
@@ -38,3 +39,7 @@ packages = ["child_time_keeper"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-n auto"
+filterwarnings = [
+    # raised inside yoyo-migrations on Python >= 3.12, not our code
+    "ignore:The default datetime adapter is deprecated:DeprecationWarning",
+]
