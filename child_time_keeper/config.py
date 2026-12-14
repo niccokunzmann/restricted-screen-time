@@ -81,6 +81,8 @@ LaptopName = Annotated[
     Field(title="Laptop name"),
 ]
 Secret = Annotated[str, StringConstraints(pattern=r"^[A-Z2-7]{16,64}$")]
+# Only plain file names, so a value can never point outside the voice folder.
+VoiceFile = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+\.wav$")]
 
 
 class ValidationError(ValueError):
@@ -143,26 +145,18 @@ class _Model(BaseModel):
 
 
 class Session(_Model):
-    """A registered authenticator pair: one unlock code and one settings code."""
+    """An unlock code in the authenticator app, granting ``minutes``."""
 
     name: Name
     minutes: UnlockMinutes
     unlock_secret: Secret
-    settings_secret: Secret
     id: str = Field(default_factory=_new_id)
     last_unlock_step: int = -1
-    last_settings_step: int = -1
-
-    @model_validator(mode="after")
-    def _distinct(self):
-        if self.unlock_secret == self.settings_secret:
-            raise ValueError("unlock and settings secrets must differ")
-        return self
 
 
 class VoiceMessage(_Model):
     trigger: Literal["before", "on_block"]
-    file: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+\.wav$")]
+    file: VoiceFile
     minutes_before: VoiceMinutes = 5
     id: str = Field(default_factory=_new_id)
 
@@ -187,6 +181,9 @@ class Settings(_Model):
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     paused: bool = False
     pause_until: float = 0.0  # 0 = paused until switched off
+    # One settings code for the computer; created with the first session.
+    settings_secret: Secret | None = None
+    last_settings_step: int = -1
     sessions: list[Session] = Field(default_factory=list)
     voice_messages: list[VoiceMessage] = Field(default_factory=list)
 
@@ -202,6 +199,13 @@ class Settings(_Model):
         names = [s.name.lower() for s in self.sessions]
         if len(names) != len(set(names)):
             raise ValueError("session names must be unique")
+        secrets = [s.unlock_secret for s in self.sessions]
+        if self.settings_secret is not None:
+            secrets.append(self.settings_secret)
+        if len(secrets) != len(set(secrets)):
+            raise ValueError("every authenticator code needs its own key")
+        if self.sessions and self.settings_secret is None:
+            raise ValueError("the settings code is missing")
         return self
 
     @classmethod

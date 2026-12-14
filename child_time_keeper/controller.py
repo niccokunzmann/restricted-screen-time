@@ -27,7 +27,6 @@ MAX_TICK = 2.0  # seconds; larger gaps (suspend) are ignored
 MAX_FAILURES = 5  # wrong codes in a row before a cool-down
 COOLDOWN_SECONDS = 30
 RESUME_WINDOW = 600  # restore an unlocked session after a restart within 10 min
-SETTINGS_IDLE_TIMEOUT = 600
 
 
 class Listener(Protocol):
@@ -68,8 +67,8 @@ class Controller:
         self.active_session: Session | None = None
         self.failures = 0
         self.cooldown_left = 0.0
+        # While the settings are open, the computer is never locked.
         self.settings_open = False
-        self.settings_idle = 0.0
         self._state_save_timer = 0.0
 
     # ------------------------------------------------------------ startup
@@ -142,11 +141,6 @@ class Controller:
             if self.cooldown_left == 0:
                 self.failures = 0
 
-        if self.settings_open:
-            self.settings_idle += dt
-            if self.settings_idle >= SETTINGS_IDLE_TIMEOUT:
-                self.close_settings()
-
         if self.state == SETUP:
             return
 
@@ -201,19 +195,18 @@ class Controller:
         if self.cooldown_left > 0:
             return CodeResult("cooldown", wait_seconds=int(self.cooldown_left) + 1)
         now = self.clock()
-        for session in self.settings.sessions:
+        s = self.settings
+        step = None
+        if s.settings_secret:
             step = totp.verify(
-                session.settings_secret,
-                code,
-                now=now,
-                last_step=session.last_settings_step,
+                s.settings_secret, code, now=now, last_step=s.last_settings_step
             )
-            if step is not None:
-                session.last_settings_step = step
-                self._save(self.settings)
-                self.failures = 0
-                self.open_settings()
-                return CodeResult("settings", session=session)
+        if step is not None:
+            s.last_settings_step = step
+            self._save(s)
+            self.failures = 0
+            self.open_settings()
+            return CodeResult("settings")
         for session in self.settings.sessions:
             step = totp.verify(
                 session.unlock_secret, code, now=now, last_step=session.last_unlock_step
@@ -252,10 +245,6 @@ class Controller:
     # ------------------------------------------------------------ settings
     def open_settings(self) -> None:
         self.settings_open = True
-        self.settings_idle = 0.0
-
-    def touch_settings(self) -> None:
-        self.settings_idle = 0.0
 
     def close_settings(self) -> None:
         if not self.settings_open:

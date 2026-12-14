@@ -15,6 +15,7 @@ dependencies = [
     "platformdirs>=4.3",
     "filelock>=3.16",
     "yoyo-migrations>=9",
+    "cryptography>=44",
 ]
 
 [project.scripts]

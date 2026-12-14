@@ -139,3 +139,10 @@ def row(*widgets, height=46, spacing=10) -> BoxLayout:
     for w in widgets:
         box.add_widget(w)
     return box
+
+
+def password_input(hint_text: str) -> PatternInput:
+    """A hidden text field; any printable character is allowed."""
+    return PatternInput(
+        password=True, allowed=r"[^\x00-\x1f\x7f]", max_len=200, hint_text=hint_text
+    )

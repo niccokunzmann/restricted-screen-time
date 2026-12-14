@@ -33,16 +33,10 @@ SETTINGS_COLUMNS = (
     "timer_seconds",
     "paused",
     "pause_until",
-)
-SESSION_COLUMNS = (
-    "id",
-    "name",
-    "minutes",
-    "unlock_secret",
     "settings_secret",
-    "last_unlock_step",
     "last_settings_step",
 )
+SESSION_COLUMNS = ("id", "name", "minutes", "unlock_secret", "last_unlock_step")
 VOICE_COLUMNS = ("id", "trigger", "file", "minutes_before")
 STATE_COLUMNS = ("state", "remaining", "session", "saved_at")
 

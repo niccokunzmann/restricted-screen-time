@@ -15,12 +15,17 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 
 1. **First start:** register a session. The app shows two QR codes (plus the
    keys as text for manual entry):
-   * **Unlock code**: unlocks the computer for the session's time
-   * **Settings code**: opens the settings
+   * **Unlock code**: unlocks the computer for the session's time. Every
+     session has its own.
+   * **Settings code**: opens the settings. There is one for the computer.
 
    The authenticator entry's name contains the session name, its time and the
    laptop name, for example `Unlock Homework (30 min) kid@laptop`. Enter the
    current code of both entries to confirm. The settings open afterwards.
+   Sessions added later only get an unlock code.
+
+   Already using the app on another computer? Import its settings instead (see
+   [Several computers](#several-computers)).
 2. **Blocked:** the app goes fullscreen and stays on top (configurable). There
    is a grace period (default 60 s) to enter a code. A countdown appears only
    in the last seconds (default 20 s). When the grace period runs out, the
@@ -40,8 +45,31 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 | Lock after X seconds (grace period) | 10–600 s |
 | Show timer for the last X seconds | 1 s up to the grace period |
 | Pause blocking | on/off, for 0–1440 min (0 = until switched off) |
-| Sessions | add (with new QR codes), remove, "unlock now" |
+| Sessions | add (with a new QR code), remove, "unlock now", "configure authenticator" (show the QR code again, for example for a second phone) |
+| Settings code | "configure authenticator" (show its QR code again) |
 | Voice messages | record; play X min before the lock or when it becomes active |
+| Other computers | export the settings to a file, import a file |
+
+The settings stay open until they are closed: while they are open, the computer
+is never locked.
+
+### Several computers
+
+To use the same sessions and codes on several computers, export the settings
+on one computer (**Settings → Other computers**). This writes
+`child-time-keeper-settings-<date>.ctk` into the Downloads folder. Copy the
+file into the Downloads folder of the other computer (for example with a USB
+stick) and import it there, on the first start or later in the settings.
+
+- The file holds the sessions with their authenticator keys, the settings code,
+  the blocking options and the voice messages. The laptop name and the pause
+  stay separate on each computer.
+- The file is encrypted with a password (at least 8 characters): it contains
+  the keys, and anyone who has them can create codes.
+- An import is only accepted if the file exactly matches the expected format:
+  every field present, no unknown fields, the right types and valid values.
+- After changing the settings, export and import again: the computers don't
+  sync by themselves.
 
 Every input is validated: number fields accept digits only and are
 range-checked, names accept only allowed characters, and cross-field rules are
@@ -75,6 +103,7 @@ scripts, so this happens on first start.
 | Autostart | `--filesystem=xdg-config/autostart:create` |
 | Fullscreen and always on top | `--socket=x11` (works on X11 and through XWayland) |
 | Voice messages | `--socket=pulseaudio` |
+| Export / import the settings | `--filesystem=xdg-download` |
 
 ## Native install (alternative to Flatpak)
 
@@ -156,7 +185,8 @@ as `CHECK` constraints, so the database itself rejects invalid values.
 | Config location per OS | `platformdirs` |
 | Single instance | `filelock` |
 | D-Bus (lock, suspend, shutdown on Linux) | `jeepney` |
-| Voice recording | `sounddevice` (PortAudio) |
+| Voice recording and playback | `sounddevice` (PortAudio), in a background thread |
+| Encrypted settings file (export / import) | `cryptography` (Fernet, scrypt) |
 
 Autostart and the lock/standby/shutdown calls are small modules of our own.
 The existing packages (`onboot`, `system-commander`) don't work inside Flatpak

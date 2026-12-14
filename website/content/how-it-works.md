@@ -6,10 +6,14 @@ weight: 1
 ## Setting up
 
 1. Install and start the app. It registers itself to start at every login.
-2. Register the first session: the app shows **two QR codes**. Scan both with
-   the authenticator app. The entries are named after the session, its time
-   and the laptop, for example `Unlock Homework (30 min) kid@laptop`.
+2. Register the first session: the app shows **two QR codes**, the session's
+   unlock code and the settings code of the computer. Scan both with the
+   authenticator app. The entries are named after the session, its time and
+   the laptop, for example `Unlock Homework (30 min) kid@laptop`.
 3. Enter the current code of both entries to confirm. The settings open.
+
+Sessions added later only get their own unlock code: there is one settings
+code for all of them.
 
 ## When the time is up
 
@@ -34,8 +38,21 @@ Open the settings by entering a **settings code** instead of an unlock code.
 | Lock after (grace period) | 10–600 seconds |
 | Show the countdown for the last | 1 second up to the grace period |
 | Pause blocking | for 0–1440 minutes (0 = until switched off) |
-| Sessions | register new ones (new QR codes), remove, unlock now |
+| Sessions | register new ones (new QR code), remove, unlock now, configure authenticator (show the QR code again) |
+| Settings code | configure authenticator (show the QR code again) |
 | Voice messages | record; play X minutes before the lock or when it becomes active |
+| Other computers | export the settings to a file, import a file |
+
+While the settings are open, the computer is never locked.
+
+## Several computers
+
+The same sessions and codes can be used on several computers. Export the
+settings on one computer: this saves an encrypted file (with a password you
+choose) in the Downloads folder. Copy it to the Downloads folder of the other
+computer and import it there, on the first start or in the settings. The laptop
+name and the pause stay separate on each computer. After changing the settings,
+export and import again.
 
 ## Limitations
 

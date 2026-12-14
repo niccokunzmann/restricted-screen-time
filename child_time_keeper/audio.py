@@ -104,23 +104,39 @@ class Recorder:
         return name
 
 
-_playing = []
+_play_lock = threading.Lock()
 
 
 def play(path: Path) -> None:
-    from kivy.core.audio import SoundLoader
+    """Play a recorded WAV file in the background, one message after another.
 
-    if not Path(path).exists():
-        log.warning("Voice file missing: %s", path)
+    Playback runs in its own thread with PortAudio: the UI (and with it the
+    block countdown) must never wait for the audio system.
+    """
+    threading.Thread(target=_play, args=(Path(path),), daemon=True).start()
+
+
+def _play(path: Path) -> None:
+    sd, error = _load_sounddevice()
+    if sd is None:
+        log.warning("Cannot play %s: %s", path, error)
         return
-    sound = SoundLoader.load(str(path))
-    if sound is None:
-        log.warning("Cannot play %s", path)
-        return
-    sound.volume = 1.0
-    _playing.append(sound)
-    del _playing[:-4]  # keep references so playback isn't garbage collected
-    sound.play()
+    try:
+        with wave.open(str(path), "rb") as w:
+            if w.getsampwidth() != 2:
+                log.warning("Cannot play %s: not 16-bit audio", path)
+                return
+            channels, rate = w.getnchannels(), w.getframerate()
+            frames = w.readframes(w.getnframes())
+        with (
+            _play_lock,
+            sd.RawOutputStream(
+                samplerate=rate, channels=channels, dtype="int16"
+            ) as out,
+        ):
+            out.write(frames)
+    except Exception:
+        log.exception("Cannot play %s", path)
 
 
 def delete(file_name: str) -> None:

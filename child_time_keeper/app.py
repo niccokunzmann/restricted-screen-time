@@ -17,8 +17,9 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.image import Image
 from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 from kivy.uix.scrollview import ScrollView
+from kivy.uix.spinner import Spinner
 
-from . import audio, autostart, system_actions, totp
+from . import audio, autostart, system_actions, totp, transfer
 from .config import (
     APP_NAME,
     BLOCK_ACTION_LABELS,
@@ -50,6 +51,7 @@ from .widgets import (
     PatternInput,
     button,
     label,
+    password_input,
     row,
     toggle,
 )
@@ -81,6 +83,52 @@ def form_grid() -> GridLayout:
 # ====================================================================== screens
 
 
+class ImportForm:
+    """Choose a settings file from the Downloads folder and decrypt it."""
+
+    def __init__(self, on_import):
+        self.on_import = on_import
+        self.paths: dict[str, object] = {}
+
+    def add_to(self, g: GridLayout) -> None:
+        g.add_widget(
+            label(
+                "Put the settings file into the Downloads folder of this computer "
+                f"({transfer.downloads_dir()}), then choose it here.",
+                14,
+                MUTED,
+            )
+        )
+        self.files = Spinner(size_hint_y=None, height=dp(44))
+        g.add_widget(
+            row(self.files, button("Look again", self.refresh, color=MUTED, width=150))
+        )
+        self.password = password_input("Password of the settings file")
+        g.add_widget(self.password)
+        g.add_widget(row(button("Import settings", self._import, width=220)))
+        self.status = label("", 15, DANGER)
+        g.add_widget(self.status)
+        self.refresh()
+
+    def refresh(self) -> None:
+        self.paths = {p.name: p for p in transfer.find_exports()}
+        self.files.values = list(self.paths)
+        self.files.text = next(iter(self.paths), "No settings file in Downloads")
+
+    def _import(self) -> None:
+        path = self.paths.get(self.files.text)
+        if path is None:
+            self.status.text = "Choose a settings file first."
+            return
+        try:
+            imported = transfer.read_export(path, self.password.text)
+        except ValidationError as exc:
+            self.status.text = str(exc)
+            return
+        self.password.text = ""
+        self.on_import(imported)
+
+
 class RegisterScreen(Screen):
     """Create a session: name + minutes, show two QR codes, verify both codes."""
 
@@ -89,6 +137,7 @@ class RegisterScreen(Screen):
         self.app = app
         self.first_time = True
         self.draft: Session | None = None
+        self.draft_settings_secret: str | None = None
         root = Background()
         self.grid = form_grid()
         root.add_widget(scrolling(self.grid))
@@ -147,6 +196,32 @@ class RegisterScreen(Screen):
         if not self.first_time:
             buttons.insert(0, button("Cancel", self.app.show_settings, color=MUTED))
         g.add_widget(row(*buttons, height=48))
+        if self.first_time:
+            g.add_widget(
+                label("Already set up on another computer?", 20, ACCENT, bold=True)
+            )
+            g.add_widget(
+                label(
+                    "Export the settings there, then import them here to use the "
+                    "same authenticator codes.",
+                    14,
+                    MUTED,
+                )
+            )
+            self.import_form = ImportForm(self._imported)
+            self.import_form.add_to(g)
+
+    def _imported(self, imported: transfer.Imported) -> None:
+        s = self.app.settings
+        try:
+            s.laptop_name = check(LaptopName, self.laptop_in.text, "Laptop name")
+            transfer.apply_import(s, imported)
+            save_settings(s)
+        except ValidationError as exc:
+            self.error.text = str(exc)
+            return
+        self.app.ctrl.complete_registration()
+        self.app.show_settings()
 
     def _create(self) -> None:
         try:
@@ -160,10 +235,11 @@ class RegisterScreen(Screen):
             self.error.text = str(exc)
             return
         self.draft = Session(
-            name=name,
-            minutes=minutes,
-            unlock_secret=totp.new_secret(),
-            settings_secret=totp.new_secret(),
+            name=name, minutes=minutes, unlock_secret=totp.new_secret()
+        )
+        # The computer has one settings code, created with the first session.
+        self.draft_settings_secret = (
+            totp.new_secret() if self.app.settings.settings_secret is None else None
         )
         self._build_codes()
 
@@ -206,74 +282,153 @@ class RegisterScreen(Screen):
         )
         return panel
 
-    def _build_codes(self) -> None:
-        d = self.draft
-        laptop = self.app.settings.laptop_name
+    def _show_codes(self, heading, text, entries, back, on_confirm) -> list:
+        """Show QR codes with a code field each; ``entries`` holds
+        ``(title, secret, account, hint)``. Returns the code fields."""
         g = self.grid
         g.clear_widgets()
-        g.add_widget(label(f"Session '{d.name}' - {d.minutes} min", 26, bold=True))
-        g.add_widget(
-            label(
-                "Scan BOTH QR codes with the parent's authenticator app (or type "
-                "the keys). Then enter the current code of each entry to confirm.",
-                15,
-                MUTED,
-            )
-        )
+        g.add_widget(label(heading, 26, bold=True))
+        g.add_widget(label(text, 15, MUTED))
         panels = BoxLayout(
             orientation="horizontal", spacing=dp(24), size_hint_y=None, height=dp(430)
         )
-        panels.add_widget(
-            self._qr_panel(
-                "1. Unlock code",
-                d.unlock_secret,
-                f"Unlock {d.name} ({d.minutes} min) {laptop}",
-            )
-        )
-        panels.add_widget(
-            self._qr_panel(
-                "2. Settings code", d.settings_secret, f"Settings {d.name} {laptop}"
-            )
-        )
+        inputs = []
+        for title, secret, account, hint in entries:
+            panels.add_widget(self._qr_panel(title, secret, account))
+            inputs.append(DigitInput(hint_text=hint))
         g.add_widget(panels)
-        self.unlock_in = DigitInput(hint_text="Unlock code (6 digits)")
-        self.settings_in = DigitInput(hint_text="Settings code (6 digits)")
-        g.add_widget(row(self.unlock_in, self.settings_in, height=46, spacing=24))
+        g.add_widget(row(*inputs, height=46, spacing=24))
         self.error = label("", 15, DANGER)
         g.add_widget(self.error)
         g.add_widget(
             row(
-                button("Back", self._build_form, color=MUTED),
-                button("Confirm", self._confirm, color=OK),
+                button("Back", back, color=MUTED),
+                button("Confirm", on_confirm, color=OK),
                 height=48,
             )
         )
+        return inputs
+
+    def _unlock_entry(self, session: Session, title: str = "Unlock code"):
+        laptop = self.app.settings.laptop_name
+        account = f"Unlock {session.name} ({session.minutes} min) {laptop}"
+        return (title, session.unlock_secret, account, "Unlock code (6 digits)")
+
+    def _settings_entry(self, secret: str, title: str = "Settings code"):
+        account = f"Settings {self.app.settings.laptop_name}"
+        return (title, secret, account, "Settings code (6 digits)")
+
+    def _build_codes(self) -> None:
+        d, settings_secret = self.draft, self.draft_settings_secret
+        heading = f"Session '{d.name}' - {d.minutes} min"
+        if settings_secret:
+            text = (
+                "Scan BOTH QR codes with the parent's authenticator app (or type "
+                "the keys). Then enter the current code of each entry to confirm. "
+                "The settings code is the same for all sessions."
+            )
+            entries = [
+                self._unlock_entry(d, "1. Unlock code"),
+                self._settings_entry(
+                    settings_secret, "2. Settings code (all sessions)"
+                ),
+            ]
+        else:
+            text = (
+                "Scan the QR code with the parent's authenticator app (or type the "
+                "key). Then enter the current code to confirm. The settings code "
+                "stays the same."
+            )
+            entries = [self._unlock_entry(d)]
+        inputs = self._show_codes(
+            heading, text, entries, self._build_form, self._confirm
+        )
+        self.unlock_in = inputs[0]
+        self.settings_in = inputs[1] if settings_secret else None
+
+    # ---- configure an authenticator again (another or a new phone) -------
+    RECONFIGURE_TEXT = (
+        "Scan the QR code with an authenticator app, for example on a second or "
+        "a new phone (or type the key). The code stays the same: phones that "
+        "already have it keep working. Enter the current code to check it."
+    )
+
+    def open_session_codes(self, session: Session) -> None:
+        self.first_time = False
+        (code_in,) = self._show_codes(
+            f"Authenticator for '{session.name}' - {session.minutes} min",
+            self.RECONFIGURE_TEXT,
+            [self._unlock_entry(session)],
+            self.app.show_settings,
+            lambda: self._check_session_code(session, code_in),
+        )
+
+    def _check_session_code(self, session: Session, code_in) -> None:
+        step = totp.verify(
+            session.unlock_secret, code_in.text, last_step=session.last_unlock_step
+        )
+        if step is None:
+            self.error.text = "The unlock code is wrong."
+            return
+        session.last_unlock_step = step  # this code can't unlock any more
+        save_settings(self.app.settings)
+        self.app.show_settings()
+
+    def open_settings_code(self) -> None:
+        self.first_time = False
+        s = self.app.settings
+        (code_in,) = self._show_codes(
+            "Authenticator for the settings code",
+            self.RECONFIGURE_TEXT,
+            [self._settings_entry(s.settings_secret)],
+            self.app.show_settings,
+            lambda: self._check_settings_code(code_in),
+        )
+
+    def _check_settings_code(self, code_in) -> None:
+        s = self.app.settings
+        step = totp.verify(
+            s.settings_secret, code_in.text, last_step=s.last_settings_step
+        )
+        if step is None:
+            self.error.text = "The settings code is wrong."
+            return
+        s.last_settings_step = step
+        save_settings(s)
+        self.app.show_settings()
 
     def _confirm(self) -> None:
-        d = self.draft
+        d, settings_secret = self.draft, self.draft_settings_secret
         unlock_step = totp.verify(d.unlock_secret, self.unlock_in.text)
-        settings_step = totp.verify(d.settings_secret, self.settings_in.text)
-        if unlock_step is None and settings_step is None:
-            self.error.text = (
-                "Both codes are wrong. Check that the phone's time is "
-                "correct and that you used the right entries."
-            )
-            return
+        settings_step = None
+        if settings_secret:
+            settings_step = totp.verify(settings_secret, self.settings_in.text)
+            if unlock_step is None and settings_step is None:
+                self.error.text = (
+                    "Both codes are wrong. Check that the phone's time is "
+                    "correct and that you used the right entries."
+                )
+                return
         if unlock_step is None:
             self.error.text = "The unlock code is wrong."
             return
-        if settings_step is None:
+        if settings_secret and settings_step is None:
             self.error.text = "The settings code is wrong."
             return
-        d.last_unlock_step, d.last_settings_step = unlock_step, settings_step
-        self.app.settings.sessions.append(d)
+        s = self.app.settings
+        d.last_unlock_step = unlock_step
+        s.sessions.append(d)
+        if settings_secret:
+            s.settings_secret, s.last_settings_step = settings_secret, settings_step
         try:
-            save_settings(self.app.settings)
+            save_settings(s)
         except ValidationError as exc:
-            self.app.settings.sessions.remove(d)
+            s.sessions.remove(d)
+            if settings_secret:
+                s.settings_secret, s.last_settings_step = None, -1
             self.error.text = str(exc)
             return
-        self.draft = None
+        self.draft = self.draft_settings_secret = None
         if self.first_time:
             self.app.ctrl.complete_registration()
         self.app.show_settings()
@@ -522,16 +677,33 @@ class SettingsScreen(Screen):
         g.add_widget(label("Sessions (authenticator codes)", 20, ACCENT, bold=True))
         g.add_widget(
             label(
-                "Every session has its own unlock code and settings code. "
-                "Changes here are saved immediately.",
+                "Every session has its own unlock code. One settings code opens "
+                "the settings for all sessions. Changes here are saved immediately.",
                 14,
                 MUTED,
+            )
+        )
+        g.add_widget(
+            row(
+                label("Settings code (all sessions)", 16),
+                button(
+                    "Configure authenticator",
+                    self.app.show_settings_code,
+                    color=MUTED,
+                    width=230,
+                ),
             )
         )
         for sess in s.sessions:
             g.add_widget(
                 row(
                     label(f"{sess.name} - {sess.minutes} min", 16),
+                    button(
+                        "Configure authenticator",
+                        lambda x=sess: self.app.show_session_codes(x),
+                        color=MUTED,
+                        width=230,
+                    ),
                     button("Unlock now", lambda x=sess: self._start(x), width=130),
                     button(
                         "Remove",
@@ -576,6 +748,33 @@ class SettingsScreen(Screen):
             "" if available else reason, 14, MUTED if available else DANGER
         )
         g.add_widget(self.voice_status)
+
+        # --- other computers
+        g.add_widget(label("Other computers", 20, ACCENT, bold=True))
+        g.add_widget(
+            label(
+                "Use the same sessions, codes and options on another computer: "
+                "export the settings, copy the file to the other computer (for "
+                "example with a USB stick) and import it there. The file is "
+                "encrypted with a password. The laptop name and the pause stay "
+                "separate on each computer. Export again after changes.",
+                14,
+                MUTED,
+            )
+        )
+        self.export_pw = password_input(
+            f"Password (at least {transfer.PASSWORD_MIN} characters)"
+        )
+        self.export_pw2 = password_input("Repeat the password")
+        g.add_widget(row(self.export_pw, self.export_pw2))
+        g.add_widget(
+            row(button("Export to the Downloads folder", self._export, width=320))
+        )
+        self.export_status = label("", 14, MUTED)
+        g.add_widget(self.export_status)
+        g.add_widget(label("Import settings from another computer:", 15))
+        self.import_form = ImportForm(self._imported)
+        self.import_form.add_to(g)
 
         g.add_widget(label("Application", 20, ACCENT, bold=True))
         g.add_widget(
@@ -626,6 +825,40 @@ class SettingsScreen(Screen):
         self.app.ctrl.settings_saved()
         self.error.color = OK
         self.error.text = "Saved."
+
+    def _export(self):
+        st = self.export_status
+        if self.export_pw.text != self.export_pw2.text:
+            st.color, st.text = DANGER, "The passwords are not the same."
+            return
+        try:
+            path = transfer.export_settings(self.app.settings, self.export_pw.text)
+        except ValidationError as exc:
+            st.color, st.text = DANGER, str(exc)
+            return
+        except OSError as exc:
+            st.color, st.text = DANGER, f"Cannot write the file: {exc.strerror}."
+            return
+        self.export_pw.text = self.export_pw2.text = ""
+        st.color, st.text = OK, f"Saved: {path}"
+        self.import_form.refresh()
+
+    def _imported(self, imported: transfer.Imported):
+        s = self.app.settings
+        try:
+            transfer.apply_import(s, imported)
+            save_settings(s)
+        except ValidationError as exc:
+            self.import_form.status.text = str(exc)
+            return
+        self.app.ctrl.settings_saved()
+        self.build()
+        n = len(s.sessions)
+        self.import_form.status.color = OK
+        self.import_form.status.text = (
+            f"Imported: {n} session{'s' * (n != 1)}, the settings code and "
+            f"{len(s.voice_messages)} voice message(s)."
+        )
 
     def _start(self, sess: Session):
         self.app.ctrl.unlock(sess)
@@ -724,10 +957,6 @@ class TimeKeeperApp(App):
         Window.size = WINDOW_SIZE
         Window.clearcolor = (0.10, 0.11, 0.14, 1)
         Window.bind(on_request_close=self._on_request_close)
-        Window.bind(
-            on_touch_down=lambda *_: self.ctrl.touch_settings(),
-            on_key_down=lambda *_: self.ctrl.touch_settings(),
-        )
         self.sm = ScreenManager(transition=NoTransition())
         self.register = RegisterScreen(self)
         self.block = BlockScreen(self)
@@ -803,6 +1032,14 @@ class TimeKeeperApp(App):
 
     def show_register_add(self):
         self.register.open(first_time=False)
+        self.sm.current = "register"
+
+    def show_session_codes(self, session: Session):
+        self.register.open_session_codes(session)
+        self.sm.current = "register"
+
+    def show_settings_code(self):
+        self.register.open_settings_code()
         self.sm.current = "register"
 
     # ---- window handling ------------------------------------------------

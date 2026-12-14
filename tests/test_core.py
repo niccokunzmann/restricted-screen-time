@@ -46,12 +46,11 @@ def test_provisioning_uri():
 
 
 def make_session(name="Homework", minutes=30):
-    return Session(
-        name=name,
-        minutes=minutes,
-        unlock_secret=totp.new_secret(),
-        settings_secret=totp.new_secret(),
-    )
+    return Session(name=name, minutes=minutes, unlock_secret=totp.new_secret())
+
+
+def registered(**kw):
+    return Settings(sessions=[make_session()], settings_secret=totp.new_secret(), **kw)
 
 
 @pytest.mark.parametrize("value", ["", "0", "1441", "-1", "1.5", "abc", "9999999"])
@@ -77,14 +76,14 @@ def test_unlock_minutes_accepts_text():
     ],
 )
 def test_settings_rejects(field, bad):
-    data = Settings(laptop_name="kid@laptop", sessions=[make_session()]).model_dump()
+    data = registered(laptop_name="kid@laptop").model_dump()
     data[field] = bad
     with pytest.raises(ValidationError):
         Settings.parse(data)
 
 
 def test_settings_cross_checks():
-    base = Settings(laptop_name="kid@laptop", sessions=[make_session()]).model_dump()
+    base = registered(laptop_name="kid@laptop").model_dump()
     with pytest.raises(ValidationError, match="Show timer"):
         Settings.parse({**base, "timer_seconds": 30, "grace_seconds": 20})
     with pytest.raises(ValidationError):
@@ -92,16 +91,20 @@ def test_settings_cross_checks():
     dup = make_session("homework").model_dump()
     with pytest.raises(ValidationError):
         Settings.parse({**base, "sessions": base["sessions"] + [dup]})
-    secret = totp.new_secret()
-    with pytest.raises(ValueError):
-        Session(name="x", minutes=5, unlock_secret=secret, settings_secret=secret)
+    # every code needs its own key
+    same = {**base["sessions"][0], "name": "Other", "id": "x"}
+    with pytest.raises(ValidationError, match="own key"):
+        Settings.parse({**base, "sessions": base["sessions"] + [same]})
+    with pytest.raises(ValidationError, match="own key"):
+        Settings.parse(
+            {**base, "settings_secret": base["sessions"][0]["unlock_secret"]}
+        )
+    with pytest.raises(ValidationError, match="settings code is missing"):
+        Settings.parse({**base, "settings_secret": None})
 
 
 def test_roundtrip():
-    s = Settings(
-        sessions=[make_session()],
-        voice_messages=[VoiceMessage(trigger="before", file="abc.wav")],
-    )
+    s = registered(voice_messages=[VoiceMessage(trigger="before", file="abc.wav")])
     assert Settings.parse(s.model_dump(mode="json")) == s
 
 
@@ -135,7 +138,7 @@ class Clock:
 
 def make_ctrl(**kw):
     session = make_session(minutes=10)
-    settings = Settings(sessions=[session], **kw)
+    settings = Settings(sessions=[session], settings_secret=totp.new_secret(), **kw)
     rec, clock = Rec(), Clock()
     ctrl = Controller(settings, rec, save=lambda _s: None, clock=clock)
     return ctrl, rec, clock, session
@@ -181,12 +184,13 @@ def test_unlock_settings_codes_and_countdown():
     ctrl, rec, clock, session = make_ctrl()
     ctrl.settings.voice_messages.append(voice)
     ctrl.start()
-    res = ctrl.submit_code(totp.totp(session.settings_secret, clock.t))
+    res = ctrl.submit_code(totp.totp(ctrl.settings.settings_secret, clock.t))
     assert res.kind == "settings"
     assert ctrl.settings_open
     assert ctrl.state == BLOCKING
-    run(ctrl, 300)
-    assert rec.actions == []  # grace frozen while settings are open
+    run(ctrl, 3 * 3600)
+    assert rec.actions == []  # never locked while the settings are open
+    assert ctrl.settings_open  # and they don't close by themselves
     ctrl.close_settings()
     clock.t += 31
     res = ctrl.submit_code(totp.totp(session.unlock_secret, clock.t))
@@ -240,3 +244,34 @@ def test_resume_after_restart():
     ctrl2, _, clock2, _ = make_ctrl()
     ctrl2.start({"state": UNLOCKED, "remaining": 200, "saved_at": clock2.t - 7200})
     assert ctrl2.state == BLOCKING
+
+
+def test_one_settings_code_for_all_sessions():
+    ctrl, _, clock, _ = make_ctrl()
+    ctrl.settings.sessions.append(make_session("Gaming", 60))
+    ctrl.start()
+    code = totp.totp(ctrl.settings.settings_secret, clock.t)
+    assert ctrl.submit_code(code).kind == "settings"
+    ctrl.close_settings()
+    assert ctrl.submit_code(code).kind == "invalid"  # used once only
+    clock.t += 30
+    code = totp.totp(ctrl.settings.sessions[1].unlock_secret, clock.t)
+    res = ctrl.submit_code(code)
+    assert res.kind == "unlock"
+    assert res.session.name == "Gaming"
+
+
+def test_time_running_out_in_settings_does_not_lock():
+    ctrl, rec, clock, session = make_ctrl(grace_seconds=10, timer_seconds=5)
+    ctrl.start()
+    ctrl.unlock(session)
+    ctrl.open_settings()
+    run(ctrl, session.minutes * 60 + 600, clock)
+    assert ctrl.state == BLOCKING
+    assert rec.actions == []
+    assert not ctrl.timer_visible
+    ctrl.close_settings()  # a fresh grace period starts now
+    run(ctrl, 9, clock)
+    assert rec.actions == []
+    run(ctrl, 2, clock)
+    assert rec.actions == ["lock"]

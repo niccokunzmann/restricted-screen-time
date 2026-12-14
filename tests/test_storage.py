@@ -22,12 +22,13 @@ def sample_settings():
         maximize_foreground=False,
         paused=True,
         pause_until=123.5,
+        settings_secret=totp.new_secret(),
+        last_settings_step=3,
         sessions=[
             Session(
                 name=n,
                 minutes=m,
                 unlock_secret=totp.new_secret(),
-                settings_secret=totp.new_secret(),
                 last_unlock_step=7,
             )
             for n, m in (("Homework", 30), ("Gaming", 60))
@@ -40,7 +41,7 @@ def sample_settings():
 
 
 def test_migrations_apply_once(db):
-    assert storage.migrate(db) == ["0001_initial"]
+    assert storage.migrate(db) == ["0001_initial", "0002_single_settings_code"]
     assert storage.migrate(db) == []
     if sys.platform != "win32":
         assert oct(db.stat().st_mode & 0o777) == "0o600"
@@ -110,3 +111,56 @@ def test_rollback(db):
     }
     backend.connection.close()
     assert "settings" not in tables
+
+
+def migrate_to(db, target):
+    backend = get_backend(storage.yoyo_uri(db))
+    migrations = read_migrations(str(storage.MIGRATIONS_DIR))
+    with backend.lock():
+        backend.apply_migrations(
+            backend.to_apply(migrations.filter(lambda m: m.id <= target))
+        )
+    return backend
+
+
+V1_SESSIONS = [
+    # id, position, name, minutes, unlock, settings, last_unlock, last_settings
+    ("s1", 0, "Homework", 30, "A" * 32, "B" * 32, 5, 6),
+    ("s2", 1, "Gaming", 60, "C" * 32, "D" * 32, -1, -1),
+]
+
+
+def test_0002_keeps_the_first_settings_code(db):
+    backend = migrate_to(db, "0001_initial")
+    with backend.connection as conn:
+        conn.execute(
+            "INSERT INTO settings VALUES (1, 'kid@laptop', 60, 1, 'lock', 60, 20, 0, 0)"
+        )
+        conn.executemany(
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?)", V1_SESSIONS
+        )
+    backend.connection.close()
+    s = storage.load_settings(db)  # applies 0002
+    assert s.settings_secret == "B" * 32
+    assert s.last_settings_step == 6
+    assert [(x.name, x.unlock_secret, x.last_unlock_step) for x in s.sessions] == [
+        ("Homework", "A" * 32, 5),
+        ("Gaming", "C" * 32, -1),
+    ]
+
+
+def test_0002_rollback(db):
+    s = sample_settings()
+    storage.save_settings(s, db)
+    backend = get_backend(storage.yoyo_uri(db))
+    migrations = read_migrations(str(storage.MIGRATIONS_DIR))
+    with backend.lock():
+        backend.rollback_migrations(
+            backend.to_rollback(migrations.filter(lambda m: m.id >= "0002"))
+        )
+    rows = backend.connection.execute(
+        "SELECT name, settings_secret, last_settings_step FROM sessions "
+        "ORDER BY position"
+    ).fetchall()
+    backend.connection.close()
+    assert rows == [(x.name, s.settings_secret, 3) for x in s.sessions]

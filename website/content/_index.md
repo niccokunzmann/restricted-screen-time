@@ -12,8 +12,10 @@ connection needed.
 
 - **Sessions:** for example "Homework, 30 min" or "Gaming, 60 min". Each
   session has its own unlock code.
-- **A separate settings code**, so the unlock code can't be used to change
+- **One separate settings code**, so the unlock codes can't be used to change
   the settings.
+- **Several computers:** export the settings to an encrypted file and import it
+  on another computer to use the same codes.
 - **When the time is up:** fullscreen block screen, then lock, standby or
   shut down.
 - **Voice reminders** recorded by a parent, played before the lock.

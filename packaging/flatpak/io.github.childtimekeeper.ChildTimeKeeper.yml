@@ -16,6 +16,8 @@ finish-args:
   # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
   - --talk-name=org.freedesktop.ScreenSaver
   - --talk-name=org.gnome.ScreenSaver
+  # Export and import the settings file (to use them on another computer)
+  - --filesystem=xdg-download
   # Register itself to start at login (~/.config/autostart)
   - --filesystem=xdg-config/autostart:create
 modules:
