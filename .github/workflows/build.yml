@@ -49,12 +49,12 @@ jobs:
         run: |
           uv run python tools/gen_flatpak_deps.py
           git diff --exit-code packaging/flatpak/python3-deps.json
-      - name: Tag matches the version in pyproject.toml and metainfo
+      - name: Tag matches the version in __init__.py and metainfo
         if: env.IS_RELEASE == 'true'
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          grep -q "^version = \"$VERSION\"" pyproject.toml \
-            || { echo "::error::pyproject.toml version is not $VERSION"; exit 1; }
+          grep -q "^__version__ = \"$VERSION\"" child_time_keeper/__init__.py \
+            || { echo "::error::child_time_keeper/__init__.py version is not $VERSION"; exit 1; }
           grep -q "<release version=\"$VERSION\"" packaging/linux/$APP_ID.metainfo.xml \
             || { echo "::error::metainfo.xml has no <release version=\"$VERSION\">"; exit 1; }
 

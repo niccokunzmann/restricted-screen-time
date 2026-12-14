@@ -1,6 +1,6 @@
 [project]
 name = "child-time-keeper"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Screen-time keeper: blocks the computer until a parent enters an authenticator (TOTP) code."
 readme = "README.md"
 license = "MIT"
@@ -35,6 +35,9 @@ build = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "child_time_keeper/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["child_time_keeper"]

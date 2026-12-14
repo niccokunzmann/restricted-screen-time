@@ -102,11 +102,11 @@ class Controller:
     def _set_state(self, state: str) -> None:
         changed = state != self.state
         self.state = state
-        self._persist_state()
+        self.persist_state()
         if changed:
             self.listener.on_state_changed(state)
 
-    def _persist_state(self) -> None:
+    def persist_state(self) -> None:
         self._save_state(
             {
                 "state": self.state,
@@ -174,7 +174,7 @@ class Controller:
             self._state_save_timer += dt
             if self._state_save_timer >= 15:
                 self._state_save_timer = 0.0
-                self._persist_state()
+                self.persist_state()
             if self.remaining <= 0:
                 self._begin_block()
             return
@@ -236,7 +236,7 @@ class Controller:
             self._set_state(PAUSED)
         else:
             self._set_state(UNLOCKED)
-        self._persist_state()
+        self.persist_state()
 
     def block_now(self) -> None:
         if self.state in (UNLOCKED, PAUSED):

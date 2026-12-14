@@ -105,6 +105,20 @@ scripts, so this happens on first start.
 | Voice messages | `--socket=pulseaudio` |
 | Export / import the settings | `--filesystem=xdg-download` |
 
+### Updates
+
+The Flatpak updates itself: at every start it asks Flatpak to install a newer
+version from the repository it was installed from, and then restarts into it
+(not while the settings are open). **Settings → Updates** shows the version
+and can check now. This uses the Flatpak portal
+(`org.freedesktop.portal.Flatpak`), so it needs no extra permission. Flatpak
+refuses such an update if the new version needs more permissions; then
+`flatpak update` or the software center installs it. The single-file bundle
+has no repository and gets no updates.
+
+Windows, macOS and `make install` don't update themselves yet: install the new
+version from the website.
+
 ## Native install (alternative to Flatpak)
 
 ```sh
@@ -196,7 +210,8 @@ or on Windows.
 
 Tests run on every push. Everything else happens only for version tags:
 
-1. Set the new version in `pyproject.toml` and add a `<release>` entry to
+1. Set the new version in `child_time_keeper/__init__.py` (`pyproject.toml`
+   reads it from there) and add a `<release>` entry to
    `packaging/linux/io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml`.
    CI checks that both match the tag.
 2. `git tag v0.2.0 && git push origin v0.2.0`

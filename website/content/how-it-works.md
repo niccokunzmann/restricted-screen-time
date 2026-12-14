@@ -45,6 +45,13 @@ Open the settings by entering a **settings code** instead of an unlock code.
 
 While the settings are open, the computer is never locked.
 
+## Updates
+
+The Linux (Flatpak) version installs updates by itself when it starts and then
+restarts into the new version. In the settings, **Updates** shows the version
+and can check for updates. On Windows and macOS, install the new version from
+this website.
+
 ## Several computers
 
 The same sessions and codes can be used on several computers. Export the

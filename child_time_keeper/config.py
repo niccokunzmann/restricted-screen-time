@@ -27,6 +27,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 APP_NAME = "Child Time Keeper"
+WEBSITE = "https://niccokunzmann.github.io/restricted-screen-time/"
 
 BlockAction = Literal["lock", "suspend", "shutdown", "none"]
 BLOCK_ACTIONS: tuple[str, ...] = ("lock", "suspend", "shutdown", "none")

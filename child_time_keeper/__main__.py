@@ -24,9 +24,14 @@ def main() -> int:
 
     from filelock import FileLock, Timeout
 
+    from . import __version__
+
+    logging.getLogger(__name__).info("Child Time Keeper %s starting", __version__)
     lock = FileLock(cfg / ".instance.lock")
+    # After an update, the new version is started before the old one has quit.
+    restarted = os.environ.pop("CTK_RESTARTED", None)
     try:
-        lock.acquire(timeout=0)
+        lock.acquire(timeout=30 if restarted else 0)
     except Timeout:
         logging.getLogger(__name__).warning("Child Time Keeper is already running.")
         return 0

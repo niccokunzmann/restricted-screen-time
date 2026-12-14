@@ -19,7 +19,7 @@ from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.spinner import Spinner
 
-from . import audio, autostart, system_actions, totp, transfer
+from . import __version__, audio, autostart, system_actions, totp, transfer, updates
 from .config import (
     APP_NAME,
     BLOCK_ACTION_LABELS,
@@ -27,6 +27,7 @@ from .config import (
     LAPTOP_NAME_MAX,
     LIMITS,
     NAME_MAX,
+    WEBSITE,
     LaptopName,
     Name,
     PauseMinutes,
@@ -813,6 +814,32 @@ class SettingsScreen(Screen):
         self.import_form = ImportForm(self._imported)
         self.import_form.add_to(g)
 
+        # --- updates
+        g.add_widget(label("Updates", 20, ACCENT, bold=True))
+        g.add_widget(label(f"Version {__version__}", 15))
+        if updates.available():
+            g.add_widget(
+                label(
+                    "The app installs updates when it starts. You can also check now.",
+                    14,
+                    MUTED,
+                )
+            )
+            self.update_btn = button(
+                "Check for updates", self._check_updates, width=240
+            )
+            self.restart_btn = button(
+                "Restart with the new version", self.app.restart, color=OK, width=300
+            )
+            g.add_widget(row(self.update_btn, self.restart_btn))
+            self.update_status = label("", 14, MUTED)
+            g.add_widget(self.update_status)
+            self.show_update_state()
+        else:
+            g.add_widget(
+                label(f"New versions are on the website: {WEBSITE}", 14, MUTED)
+            )
+
         g.add_widget(label("Application", 20, ACCENT, bold=True))
         g.add_widget(
             row(
@@ -862,6 +889,22 @@ class SettingsScreen(Screen):
         self.app.ctrl.settings_saved()
         self.error.color = OK
         self.error.text = "Saved."
+
+    def _check_updates(self):
+        self.app.check_for_updates()
+        self.show_update_state()
+
+    def show_update_state(self):
+        app = self.app
+        if not hasattr(self, "update_status"):
+            return
+        self.update_btn.disabled = app.updating
+        result = app.update_result
+        self.restart_btn.disabled = not (result and result.updated)
+        if app.updating:
+            self.update_status.text = "Checking for updates..."
+        elif result:
+            self.update_status.text = result.message
 
     def _export(self):
         st = self.export_status
@@ -988,6 +1031,8 @@ class TimeKeeperApp(App):
         )
         self._last_mode = None
         self._action_running = False
+        self.updating = False
+        self.update_result: updates.Result | None = None
 
     # ---- kivy ----------------------------------------------------------
     def build(self):
@@ -1008,6 +1053,35 @@ class TimeKeeperApp(App):
         self.ctrl.start(load_state())
         self.show_state()
         Clock.schedule_interval(self._tick, 0.25)
+        if updates.available():
+            self.check_for_updates(automatic=True)
+
+    # ---- updates (Flatpak) ----------------------------------------------
+    def check_for_updates(self, automatic: bool = False):
+        if self.updating:
+            return
+        self.updating = True
+
+        def work():
+            result = updates.update()
+            Clock.schedule_once(lambda _dt: self._update_done(result, automatic))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_done(self, result: updates.Result, automatic: bool):
+        self.updating = False
+        self.update_result = result
+        log.info("Update check: %s", result.message)
+        if result.updated and automatic and not self.ctrl.settings_open:
+            self.restart()
+            return
+        self.settings_screen.show_update_state()
+
+    def restart(self):
+        """Run the newest installed version instead of this one."""
+        self.ctrl.persist_state()  # the new version continues the time
+        if updates.restart_latest():
+            self.stop()
 
     def open_settings(self, *_):  # disable Kivy's F1 settings panel
         return False

@@ -168,7 +168,6 @@ wheels = [
 
 [[package]]
 name = "child-time-keeper"
-version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

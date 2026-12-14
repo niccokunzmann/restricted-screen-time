@@ -1,0 +1,138 @@
+"""Updates of the Flatpak, through the Flatpak portal.
+
+The app asks the portal to install an update of itself
+(org.freedesktop.portal.Flatpak.UpdateMonitor.Update). That needs no extra
+permission. The portal refuses an update that needs more permissions than the
+installed version: that one has to be installed with a software center or
+``flatpak update``. The new version runs after a restart; ``restart_latest``
+starts it through the portal and the old process then quits.
+
+Other ways to install (Windows, macOS, ``make install``) have no updates here.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import time
+from dataclasses import dataclass
+
+from .autostart import in_flatpak
+
+log = logging.getLogger(__name__)
+
+PORTAL = "org.freedesktop.portal.Flatpak"
+PORTAL_PATH = "/org/freedesktop/portal/Flatpak"
+MONITOR = "org.freedesktop.portal.Flatpak.UpdateMonitor"
+SPAWN_LATEST_VERSION = 2  # FLATPAK_SPAWN_FLAGS_LATEST_VERSION
+STATUS_RUNNING, STATUS_EMPTY, STATUS_DONE, STATUS_FAILED = 0, 1, 2, 3
+# The restarted app waits for the old one to quit (see __main__).
+RESTART_ENV = "CTK_RESTARTED"
+COMMAND = "child-time-keeper"  # "command" in the Flatpak manifest
+
+
+@dataclass
+class Result:
+    updated: bool
+    message: str
+
+
+def available() -> bool:
+    return in_flatpak()
+
+
+def _call(conn, path, interface, method, signature, body):
+    from jeepney import DBusAddress, new_method_call
+    from jeepney.wrappers import unwrap_msg
+
+    address = DBusAddress(path, bus_name=PORTAL, interface=interface)
+    message = new_method_call(address, method, signature, body)
+    return unwrap_msg(conn.send_and_get_reply(message, timeout=30))
+
+
+def update(timeout: float = 900) -> Result:
+    """Install an update of this app if there is one. Blocks: run in a thread."""
+    if not available():
+        return Result(False, "Updates are only available in the Flatpak version.")
+    try:
+        from jeepney import MatchRule, message_bus
+        from jeepney.io.blocking import Proxy, open_dbus_connection
+
+        with open_dbus_connection(bus="SESSION") as conn:
+            (monitor,) = _call(
+                conn, PORTAL_PATH, PORTAL, "CreateUpdateMonitor", "a{sv}", ({},)
+            )
+            rule = MatchRule(
+                type="signal", interface=MONITOR, member="Progress", path=monitor
+            )
+            Proxy(message_bus, conn).AddMatch(rule)
+            try:
+                with conn.filter(rule) as progress:
+                    _call(conn, monitor, MONITOR, "Update", "sa{sv}", ("", {}))
+                    return _wait(conn, progress, time.monotonic() + timeout)
+            finally:
+                _call(conn, monitor, MONITOR, "Close", "", ())
+    except TimeoutError:
+        return Result(False, "The update did not finish in time.")
+    except Exception as exc:
+        log.exception("Update failed")
+        return Result(False, f"Could not check for updates: {exc}")
+
+
+def _wait(conn, progress, deadline: float) -> Result:
+    while True:
+        signal = conn.recv_until_filtered(progress, timeout=deadline - time.monotonic())
+        info = {key: value for key, (_sig, value) in signal.body[0].items()}
+        status = info.get("status", STATUS_RUNNING)
+        if status == STATUS_EMPTY:
+            return Result(False, "This is the newest version.")
+        if status == STATUS_DONE:
+            return Result(True, "The new version is installed.")
+        if status == STATUS_FAILED:
+            reason = info.get("error_message") or info.get("error") or "unknown error"
+            return Result(False, f"The update failed: {reason}")
+
+
+# Carried over to the new version: the app's own settings (CTK_DRY_RUN,
+# CTK_CONFIG_DIR, ...) and how SDL draws (for tests without a screen).
+KEEP_ENV = ("SDL_VIDEODRIVER",)
+
+
+def _restart_env() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if k.startswith("CTK_") or k in KEEP_ENV}
+    env[RESTART_ENV] = "1"
+    return env
+
+
+def restart_latest() -> bool:
+    """Start the newest installed version; the caller then quits."""
+    # stdin, stdout and stderr must be passed: without them the portal hands
+    # the environment over on fd 0-2, which flatpak refuses (--env-fd).
+    null_in = os.open(os.devnull, os.O_RDONLY)
+    null_out = os.open(os.devnull, os.O_WRONLY)
+    try:
+        from jeepney.io.blocking import open_dbus_connection
+
+        with open_dbus_connection(bus="SESSION", enable_fds=True) as conn:
+            _call(
+                conn,
+                PORTAL_PATH,
+                PORTAL,
+                "Spawn",
+                "ayaaya{uh}a{ss}ua{sv}",
+                (
+                    b"/\0",
+                    [COMMAND.encode() + b"\0"],
+                    {0: null_in, 1: null_out, 2: null_out},
+                    _restart_env(),
+                    SPAWN_LATEST_VERSION,
+                    {},
+                ),
+            )
+    except Exception:
+        log.exception("Restart failed")
+        return False
+    finally:
+        os.close(null_in)
+        os.close(null_out)
+    return True
