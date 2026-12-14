@@ -8,7 +8,7 @@ UV         ?= uv
 HUGO       ?= hugo
 
 .PHONY: help sync dev run run-dry test lint format flatpak-deps flatpak flatpak-bundle flatpak-run \
-        site site-serve gpg-key install uninstall clean
+        site site-serve icons gpg-key install uninstall clean
 
 help:
 	@echo "Development (uses uv):"
@@ -25,6 +25,7 @@ help:
 	@echo "  make flatpak-bundle build child-time-keeper.flatpak (single-file installer)"
 	@echo "  make site           build the Hugo site into website/public (needs ./repo)"
 	@echo "  make site-serve     preview the Hugo site at http://localhost:1313/"
+	@echo "  make icons          render the website's favicons from the app icon (rsvg-convert)"
 	@echo "  make gpg-key        create a signing key for the Flatpak repository"
 	@echo "Native install (alternative to Flatpak, needs root):"
 	@echo "  sudo make install   install to $(PREFIX) with a system-wide autostart entry"
@@ -79,6 +80,13 @@ site:
 site-serve:
 	python3 packaging/pages/prepare_site.py --repo repo
 	$(HUGO) server --source website --baseURL http://localhost:1313/
+
+ICON := packaging/linux/$(APP_ID).svg
+icons:
+	rsvg-convert -w 32 -h 32 $(ICON) -o website/static/favicon-32.png
+	rsvg-convert -w 192 -h 192 $(ICON) -o website/static/favicon-192.png
+	# iOS fills transparent areas black and rounds the corners itself.
+	rsvg-convert -w 180 -h 180 --background-color='#1b1d24' $(ICON) -o website/static/apple-touch-icon.png
 
 gpg-key:
 	@./tools/make_gpg_key.sh
