@@ -53,6 +53,13 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 The settings stay open until they are closed: while they are open, the computer
 is never locked.
 
+Every step can be taken back. During the first start and when registering a
+session, **Back** returns to the previous step and keeps what was entered (and
+the QR codes already scanned stay valid). Removing a session or a voice message,
+importing settings, registering a session and saving the options can be undone
+with **Undo** at the top of the settings until they are closed. Undoing the
+first registration or the first import returns to the welcome screen.
+
 ### Several computers
 
 To use the same sessions and codes on several computers, export the settings
@@ -185,6 +192,14 @@ the database. Every migration has a `.rollback.sql`. To change the schema, never
 edit a released migration. Add `0002_<name>.sql` and `0002_<name>.rollback.sql`,
 with `-- depends: 0001_initial` at the top. The tables repeat pydantic's limits
 as `CHECK` constraints, so the database itself rejects invalid values.
+
+The very first version stored the settings in `config.json`. When the database
+has no settings yet, they are taken over from that file (which is then renamed
+to `config.json.imported`), so an update never starts with the welcome screen
+when the computer is already set up.
+If the database already has settings (the computer was set up again), the
+settings screen offers to restore the earlier ones instead; that can be undone
+too.
 
 ### Libraries used
 

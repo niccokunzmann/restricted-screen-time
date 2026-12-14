@@ -41,7 +41,15 @@ from .config import (
 )
 from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
 from .qr import qr_texture
-from .storage import load_state, save_settings, save_state
+from .storage import (
+    legacy_done,
+    legacy_file,
+    load_state,
+    read_legacy,
+    save_settings,
+    save_state,
+)
+from .undo import UndoStack
 from .widgets import (
     ACCENT,
     DANGER,
@@ -146,7 +154,7 @@ class RegisterScreen(Screen):
 
     def open(self, first_time: bool) -> None:
         self.first_time = first_time
-        self.draft = None
+        self.draft = self.draft_settings_secret = None
         if first_time:
             self._build_welcome()
         else:
@@ -231,12 +239,15 @@ class RegisterScreen(Screen):
             )
             self.laptop_in = None
         g.add_widget(label("Session name (e.g. Homework, Gaming)", 15))
-        default_name = "Default" if self.first_time else ""
+        # Back from the QR codes keeps what was entered.
+        d = self.draft
+        default_name = d.name if d else "Default" if self.first_time else ""
         self.name_in = PatternInput(text=default_name, max_len=NAME_MAX)
         g.add_widget(self.name_in)
         lo, hi = LIMITS["unlock_minutes"]
         g.add_widget(label(f"Unlock time in minutes ({lo}-{hi})", 15))
-        self.minutes_in = DigitInput(text=str(s.default_unlock_minutes), max_len=4)
+        minutes = d.minutes if d else s.default_unlock_minutes
+        self.minutes_in = DigitInput(text=str(minutes), max_len=4)
         g.add_widget(self.minutes_in)
         self.error = label("", 15, DANGER)
         g.add_widget(self.error)
@@ -251,11 +262,14 @@ class RegisterScreen(Screen):
 
     def _imported(self, imported: transfer.Imported) -> None:
         s = self.app.settings
+        undo = self.app.undo
+        undo.push("the import of the settings", s)
         try:
             s.laptop_name = check(LaptopName, self.laptop_in.text, "Laptop name")
             transfer.apply_import(s, imported)
             save_settings(s)
         except ValidationError as exc:
+            undo.undo(s)
             self.error.text = str(exc)
             return
         self.app.ctrl.complete_registration()
@@ -272,13 +286,15 @@ class RegisterScreen(Screen):
         except ValidationError as exc:
             self.error.text = str(exc)
             return
-        self.draft = Session(
-            name=name, minutes=minutes, unlock_secret=totp.new_secret()
-        )
+        # Back and Create again keep the keys: QR codes that were already
+        # scanned stay valid.
+        unlock_secret = self.draft.unlock_secret if self.draft else totp.new_secret()
+        self.draft = Session(name=name, minutes=minutes, unlock_secret=unlock_secret)
         # The computer has one settings code, created with the first session.
-        self.draft_settings_secret = (
-            totp.new_secret() if self.app.settings.settings_secret is None else None
-        )
+        if self.app.settings.settings_secret is not None:
+            self.draft_settings_secret = None
+        elif self.draft_settings_secret is None:
+            self.draft_settings_secret = totp.new_secret()
         self._build_codes()
 
     def _new_session_name(self, text: str) -> str:
@@ -454,6 +470,7 @@ class RegisterScreen(Screen):
             self.error.text = "The settings code is wrong."
             return
         s = self.app.settings
+        self.app.undo.push(f"the new session '{d.name}'", s)
         d.last_unlock_step = unlock_step
         s.sessions.append(d)
         if settings_secret:
@@ -464,6 +481,7 @@ class RegisterScreen(Screen):
             s.sessions.remove(d)
             if settings_secret:
                 s.settings_secret, s.last_settings_step = None, -1
+            self.app.undo.drop_last()
             self.error.text = str(exc)
             return
         self.draft = self.draft_settings_secret = None
@@ -632,6 +650,38 @@ class SettingsScreen(Screen):
                 height=52,
             )
         )
+        self.undo_status = label("", 15, OK)
+        undo = self.app.undo
+        if undo:
+            g.add_widget(
+                row(
+                    label(f"Undo {undo.label}?", 15),
+                    button("Undo", self._undo, color=ACCENT, width=140),
+                    height=44,
+                )
+            )
+        g.add_widget(self.undo_status)
+        if legacy_file():
+            g.add_widget(
+                label(
+                    "The settings of an earlier version of the app were found. "
+                    "Restore them instead of the current ones?",
+                    15,
+                    ACCENT,
+                )
+            )
+            g.add_widget(
+                row(
+                    button("Restore them", self._restore_legacy, color=OK, width=200),
+                    button(
+                        "Keep the current ones",
+                        self._keep_current,
+                        color=MUTED,
+                        width=260,
+                    ),
+                    height=44,
+                )
+            )
 
         # --- general
         g.add_widget(label("General", 20, ACCENT, bold=True))
@@ -854,8 +904,55 @@ class SettingsScreen(Screen):
     def _close(self):
         if self.recorder.recording:
             self._toggle_record()
+        self._forget_undo()
         self.app.ctrl.close_settings()
         self.app.show_state()
+
+    def _restore_legacy(self):
+        legacy, s = legacy_file(), self.app.settings
+        if legacy is None:
+            return
+        try:
+            old = read_legacy(legacy)
+        except ValidationError as exc:
+            self.undo_status.color, self.undo_status.text = DANGER, str(exc)
+            return
+        self.app.undo.push("restoring the earlier settings", s)
+        for field in Settings.model_fields:
+            setattr(s, field, getattr(old, field))
+        save_settings(s)
+        legacy_done(legacy)
+        self.app.ctrl.settings_saved()
+        self.build()
+        self.undo_status.color, self.undo_status.text = OK, "Earlier settings restored."
+
+    def _keep_current(self):
+        legacy = legacy_file()
+        if legacy is not None:
+            legacy_done(legacy)  # the file stays, as config.json.imported
+        self.build()
+
+    def _forget_undo(self):
+        """Undo is possible until the settings are closed."""
+        undo = self.app.undo
+        undo.clear()
+        audio.delete_unused({m.file for m in self.app.settings.voice_messages})
+
+    def _undo(self):
+        app, s = self.app, self.app.settings
+        what = app.undo.undo(s)
+        if what is None:
+            return
+        save_settings(s)
+        app.ctrl.settings_saved()
+        if not s.registered:
+            # Back to the very first start, as before the import / registration.
+            self._forget_undo()
+            app.ctrl.close_settings()
+            app.show_state()
+            return
+        self.build()
+        self.undo_status.text = f"Undone: {what}."
 
     def _save(self):
         s = self.app.settings
@@ -882,11 +979,14 @@ class SettingsScreen(Screen):
             self.error.color = DANGER
             self.error.text = str(exc)
             return
+        if any(getattr(new, key) != getattr(s, key) for key in form):
+            self.app.undo.push("the changed options", s)
         # Copy the validated values into the live object (sessions stay shared).
         for key in form:
             setattr(s, key, getattr(new, key))
         save_settings(s)
         self.app.ctrl.settings_saved()
+        self.build()
         self.error.color = OK
         self.error.text = "Saved."
 
@@ -925,10 +1025,12 @@ class SettingsScreen(Screen):
 
     def _imported(self, imported: transfer.Imported):
         s = self.app.settings
+        self.app.undo.push("the import of the settings", s)
         try:
             transfer.apply_import(s, imported)
             save_settings(s)
         except ValidationError as exc:
+            self.app.undo.undo(s)
             self.import_form.status.text = str(exc)
             return
         self.app.ctrl.settings_saved()
@@ -950,15 +1052,16 @@ class SettingsScreen(Screen):
             self.error.color = DANGER
             self.error.text = "At least one session is required."
             return
+        self.app.undo.push(f"removing the session '{sess.name}'", s)
         s.sessions.remove(sess)
         save_settings(s)
         self.build()
 
     def _remove_voice(self, msg: VoiceMessage):
         s = self.app.settings
+        self.app.undo.push(f"removing the voice message '{msg.describe()}'", s)
         s.voice_messages.remove(msg)
-        save_settings(s)
-        audio.delete(msg.file)
+        save_settings(s)  # the recording is deleted when the settings close
         self.build()
 
     def _block_now(self):
@@ -1002,6 +1105,7 @@ class SettingsScreen(Screen):
             audio.delete(name)
             self.voice_status.color, self.voice_status.text = DANGER, str(exc)
             return
+        self.app.undo.push("the new voice message", self.app.settings)
         self.app.settings.voice_messages.append(msg)
         save_settings(self.app.settings)
         self.build()
@@ -1033,6 +1137,7 @@ class TimeKeeperApp(App):
         self._action_running = False
         self.updating = False
         self.update_result: updates.Result | None = None
+        self.undo = UndoStack()
 
     # ---- kivy ----------------------------------------------------------
     def build(self):

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from child_time_keeper import totp, transfer
+from child_time_keeper import audio, totp, transfer
 from child_time_keeper.config import (
     Session,
     Settings,
@@ -73,7 +73,10 @@ def test_export_and_import(tmp_path):
     assert (b.grace_seconds, b.timer_seconds, b.block_action) == (90, 30, "suspend")
     assert [m.file for m in b.voice_messages] == ["hello.wav"]
     assert (voice_dir() / "hello.wav").read_bytes() == wav(b"hello")
+    assert (voice_dir() / "old.wav").exists()  # kept for an undo
+    audio.delete_unused({m.file for m in b.voice_messages})
     assert not (voice_dir() / "old.wav").exists()
+    assert (voice_dir() / "hello.wav").exists()
     # local
     assert b.laptop_name == "kid@desktop"
     assert b.paused

@@ -11,6 +11,8 @@ holds an invalid value either.
 
 from __future__ import annotations
 
+import json
+import logging
 import sqlite3
 import urllib.parse
 from contextlib import closing, contextmanager
@@ -18,8 +20,9 @@ from pathlib import Path
 
 from yoyo import get_backend, read_migrations
 
-from .config import Settings, config_dir
+from .config import Settings, ValidationError, config_dir
 
+log = logging.getLogger(__name__)
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 _migrated: set[Path] = set()
 
@@ -103,13 +106,17 @@ def _select_ordered(conn, table: str, columns: tuple[str, ...]) -> list[dict]:
 def load_settings(path: Path | None = None) -> Settings:
     with connect(path) as conn:
         row = conn.execute("SELECT * FROM settings WHERE id = 1").fetchone()
-        if row is None:
-            return Settings()
-        data = {c: row[c] for c in SETTINGS_COLUMNS}
-        data["maximize_foreground"] = bool(data["maximize_foreground"])
-        data["paused"] = bool(data["paused"])
-        data["sessions"] = _select_ordered(conn, "sessions", SESSION_COLUMNS)
-        data["voice_messages"] = _select_ordered(conn, "voice_messages", VOICE_COLUMNS)
+        if row is not None:
+            data = {c: row[c] for c in SETTINGS_COLUMNS}
+            data["maximize_foreground"] = bool(data["maximize_foreground"])
+            data["paused"] = bool(data["paused"])
+            data["sessions"] = _select_ordered(conn, "sessions", SESSION_COLUMNS)
+            data["voice_messages"] = _select_ordered(
+                conn, "voice_messages", VOICE_COLUMNS
+            )
+    if row is None:
+        # No settings yet: take over those of version 0.0 (config.json), if any.
+        return _import_legacy_json(path) or Settings()
     return Settings.parse(data)
 
 
@@ -124,6 +131,78 @@ def save_settings(settings: Settings, path: Path | None = None) -> None:
         conn.execute("DELETE FROM voice_messages")
         for pos, v in enumerate(data["voice_messages"]):
             _insert(conn, "voice_messages", VOICE_COLUMNS, v, position=pos)
+
+
+# ---------------------------------------------------------------- version 0.0 settings
+
+LEGACY_JSON = "config.json"
+LEGACY_IMPORTED = "config.json.imported"
+
+
+def legacy_settings(data: dict) -> Settings:
+    """Settings of the first published version (config.json).
+
+    There, every session had its own settings code. Like migration 0002, the
+    first session's settings code becomes the one settings code.
+    """
+    if not isinstance(data, dict):
+        msg = "The settings file does not contain settings."
+        raise ValidationError(msg)
+    data = dict(data)
+    sessions = [dict(s) for s in data.get("sessions") or [] if isinstance(s, dict)]
+    if sessions:
+        data.setdefault("settings_secret", sessions[0].get("settings_secret"))
+        data.setdefault("last_settings_step", sessions[0].get("last_settings_step", -1))
+    for session in sessions:
+        session.pop("settings_secret", None)
+        session.pop("last_settings_step", None)
+    data["sessions"] = sessions
+    return Settings.parse(data)
+
+
+def legacy_file(path: Path | None = None) -> Path | None:
+    """config.json of the first version, if it was never taken over."""
+    legacy = (path or db_path()).resolve().parent / LEGACY_JSON
+    return legacy if legacy.is_file() else None
+
+
+def read_legacy(legacy: Path) -> Settings:
+    """Raises ValidationError if the file cannot be used."""
+    try:
+        data = json.loads(legacy.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        msg = "The settings of the earlier version cannot be read."
+        raise ValidationError(msg) from None
+    settings = legacy_settings(data)
+    if not settings.registered:
+        msg = "The earlier version was never set up."
+        raise ValidationError(msg)
+    return settings
+
+
+def legacy_done(legacy: Path) -> None:
+    """Keep the file, renamed, so it is offered only once."""
+    legacy.replace(legacy.with_name(LEGACY_IMPORTED))
+
+
+def _import_legacy_json(path: Path | None) -> Settings | None:
+    """Take over config.json once, when the database has no settings yet.
+
+    If the database already has settings, the settings screen offers to
+    restore the earlier ones instead.
+    """
+    legacy = legacy_file(path)
+    if legacy is None:
+        return None
+    try:
+        settings = read_legacy(legacy)
+    except ValidationError:
+        log.exception("Cannot take over the settings in %s; it is kept", legacy)
+        return None
+    save_settings(settings, path)
+    legacy_done(legacy)
+    log.info("Took over the settings from %s", legacy)
+    return settings
 
 
 # ---------------------------------------------------------------- runtime state

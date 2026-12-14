@@ -46,6 +46,11 @@ Open the settings by entering a **settings code** instead of an unlock code.
 
 While the settings are open, the computer is never locked.
 
+Mistakes can be taken back: **Back** returns to the previous step while setting
+up, and **Undo** at the top of the settings takes back removing a session or a
+voice message, an import, a new session and saved options, until the settings
+are closed. Updates keep all settings.
+
 ## Updates
 
 The Linux (Flatpak) version installs updates by itself when it starts and then

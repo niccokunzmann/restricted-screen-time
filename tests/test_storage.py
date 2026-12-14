@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import sys
 
@@ -5,7 +6,7 @@ import pytest
 from yoyo import get_backend, read_migrations
 
 from child_time_keeper import storage, totp
-from child_time_keeper.config import Session, Settings, VoiceMessage
+from child_time_keeper.config import Session, Settings, ValidationError, VoiceMessage
 
 
 @pytest.fixture
@@ -164,3 +165,104 @@ def test_0002_rollback(db):
     ).fetchall()
     backend.connection.close()
     assert rows == [(x.name, s.settings_secret, 3) for x in s.sessions]
+
+
+def version_0_0_config(secrets):
+    """config.json as the first published version wrote it."""
+    return {
+        "laptop_name": "kid@laptop",
+        "default_unlock_minutes": 45,
+        "maximize_foreground": True,
+        "block_action": "suspend",
+        "grace_seconds": 60,
+        "timer_seconds": 20,
+        "paused": False,
+        "pause_until": 0.0,
+        "sessions": [
+            {
+                "name": "Homework",
+                "minutes": 30,
+                "unlock_secret": secrets[0],
+                "settings_secret": secrets[1],
+                "id": "abc123",
+                "last_unlock_step": 5,
+                "last_settings_step": 9,
+            },
+            {
+                "name": "Gaming",
+                "minutes": 60,
+                "unlock_secret": secrets[2],
+                "settings_secret": secrets[3],
+                "id": "def456",
+                "last_unlock_step": -1,
+                "last_settings_step": -1,
+            },
+        ],
+        "voice_messages": [
+            {"trigger": "before", "file": "a.wav", "minutes_before": 5, "id": "v1"}
+        ],
+    }
+
+
+def test_settings_of_version_0_0_are_taken_over(db):
+    secrets = [totp.new_secret() for _ in range(4)]
+    legacy = db.parent / "config.json"
+    legacy.write_text(json.dumps(version_0_0_config(secrets)), encoding="utf-8")
+
+    s = storage.load_settings(db)
+
+    assert s.registered
+    assert s.laptop_name == "kid@laptop"
+    assert s.block_action == "suspend"
+    assert s.default_unlock_minutes == 45
+    assert [x.name for x in s.sessions] == ["Homework", "Gaming"]
+    assert [x.unlock_secret for x in s.sessions] == [secrets[0], secrets[2]]
+    assert s.sessions[0].last_unlock_step == 5
+    assert s.settings_secret == secrets[1]  # the first session's settings code
+    assert s.last_settings_step == 9
+    assert [v.file for v in s.voice_messages] == ["a.wav"]
+    # Kept, but only taken over once: from now on the database holds them.
+    assert not legacy.exists()
+    assert (db.parent / "config.json.imported").exists()
+    assert storage.load_settings(db) == s
+
+
+def test_database_settings_win_over_config_json(db):
+    s = sample_settings()
+    storage.save_settings(s, db)
+    secrets = [totp.new_secret() for _ in range(4)]
+    legacy = db.parent / "config.json"
+    legacy.write_text(json.dumps(version_0_0_config(secrets)), encoding="utf-8")
+    assert storage.load_settings(db) == s
+    assert legacy.exists()
+
+
+@pytest.mark.parametrize("content", ["{not json", "[]", '{"grace_seconds": 1}'])
+def test_unreadable_config_json_is_kept(db, content):
+    legacy = db.parent / "config.json"
+    legacy.write_text(content, encoding="utf-8")
+    assert storage.load_settings(db) == Settings()
+    assert legacy.read_text(encoding="utf-8") == content
+
+
+def test_earlier_settings_can_be_restored_later(db):
+    storage.save_settings(sample_settings(), db)
+    secrets = [totp.new_secret() for _ in range(4)]
+    (db.parent / "config.json").write_text(
+        json.dumps(version_0_0_config(secrets)), encoding="utf-8"
+    )
+    legacy = storage.legacy_file(db)
+    assert legacy is not None
+    assert [s.name for s in storage.read_legacy(legacy).sessions] == [
+        "Homework",
+        "Gaming",
+    ]
+    storage.legacy_done(legacy)
+    assert storage.legacy_file(db) is None
+    assert (db.parent / "config.json.imported").exists()
+
+
+def test_earlier_version_never_set_up(db):
+    (db.parent / "config.json").write_text('{"grace_seconds": 90}', encoding="utf-8")
+    with pytest.raises(ValidationError, match="never set up"):
+        storage.read_legacy(storage.legacy_file(db))

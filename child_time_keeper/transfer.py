@@ -286,11 +286,7 @@ def apply_import(settings: Settings, imported: Imported) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for name, data in imported.voice_files.items():
         (folder / name).write_bytes(data)
-    unused = {m.file for m in settings.voice_messages} - {
-        m.file for m in candidate.voice_messages
-    }
+    # Recordings that are no longer used stay until the settings are closed,
+    # so the import can be undone (audio.delete_unused).
     for field in (*SHARED_FIELDS, "last_settings_step", "sessions", "voice_messages"):
         setattr(settings, field, getattr(candidate, field))
-    for name in unused:
-        with contextlib.suppress(OSError):
-            (folder / name).unlink()

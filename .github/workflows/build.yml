@@ -165,10 +165,16 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+        # A re-run of this job (for example after a failed Pages deployment)
+        # replaces the files of the existing release.
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            --title "Child Time Keeper $GITHUB_REF_NAME" \
-            $(find artifacts/release-* -type f)
+          files=$(find artifacts/release-* -type f)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+              --title "Child Time Keeper $GITHUB_REF_NAME" $files
+          fi
       # 2. Hugo site with the Flatpak repository.
       - name: Install Hugo
         uses: peaceiris/actions-hugo@v3

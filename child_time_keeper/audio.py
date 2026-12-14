@@ -142,3 +142,13 @@ def _play(path: Path) -> None:
 def delete(file_name: str) -> None:
     with contextlib.suppress(OSError):
         (voice_dir() / file_name).unlink()
+
+
+def delete_unused(keep: set[str]) -> None:
+    """Delete the recordings that no voice message (and no undo) needs."""
+    folder = voice_dir()
+    if not folder.is_dir():
+        return
+    for path in folder.glob("*.wav"):
+        if path.name not in keep:
+            delete(path.name)
