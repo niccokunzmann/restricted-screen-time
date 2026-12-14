@@ -146,7 +146,69 @@ class RegisterScreen(Screen):
     def open(self, first_time: bool) -> None:
         self.first_time = first_time
         self.draft = None
-        self._build_form()
+        if first_time:
+            self._build_welcome()
+        else:
+            self._build_form()
+
+    # ---- first start: set up or import? ----------------------------------
+    def _build_welcome(self) -> None:
+        g = self.grid
+        g.clear_widgets()
+        g.add_widget(label(f"Welcome to {APP_NAME}", 28, bold=True))
+        g.add_widget(
+            label(
+                "This computer will be blocked when the allowed time is over. "
+                "A parent unlocks it with a 6-digit code from an authenticator "
+                "app (Google Authenticator, Microsoft Authenticator, Aegis, "
+                "FreeOTP, 2FAS, ...).",
+                15,
+                MUTED,
+            )
+        )
+        g.add_widget(
+            label(
+                f"Do you already use {APP_NAME} on another computer and want to "
+                "import its settings here? Then this computer uses the same "
+                "authenticator codes.",
+                18,
+            )
+        )
+        g.add_widget(
+            row(
+                button("No, set up this computer", self._build_form),
+                button("Yes, import settings", self._build_import, color=OK),
+                height=56,
+            )
+        )
+
+    def _laptop_field(self, g: GridLayout) -> None:
+        g.add_widget(label("Name of this laptop", 15))
+        self.laptop_in = PatternInput(
+            text=self.app.settings.laptop_name,
+            allowed=r"[A-Za-z0-9._@-]",
+            max_len=LAPTOP_NAME_MAX,
+        )
+        g.add_widget(self.laptop_in)
+
+    def _build_import(self) -> None:
+        g = self.grid
+        g.clear_widgets()
+        g.add_widget(label("Import settings", 28, bold=True))
+        g.add_widget(
+            label(
+                "On the other computer, open the settings and choose "
+                "Other computers > Export. Copy the file to this computer.",
+                15,
+                MUTED,
+            )
+        )
+        self._laptop_field(g)
+        self.error = label("", 15, DANGER)
+        g.add_widget(self.error)
+        self.import_form = ImportForm(self._imported)
+        self.import_form.add_to(g)
+        g.add_widget(row(button("Back", self._build_welcome, color=MUTED), height=48))
 
     # ---- step 1: name & minutes -----------------------------------------
     def _build_form(self) -> None:
@@ -154,29 +216,14 @@ class RegisterScreen(Screen):
         g.clear_widgets()
         s = self.app.settings
         if self.first_time:
-            g.add_widget(label(f"Welcome to {APP_NAME}", 28, bold=True))
-            g.add_widget(
-                label(
-                    "This computer will be blocked when the allowed time is over. "
-                    "A parent unlocks it with a 6-digit code from an authenticator "
-                    "app (Google Authenticator, Microsoft Authenticator, Aegis, "
-                    "FreeOTP, 2FAS, ...).",
-                    15,
-                    MUTED,
-                )
-            )
-            g.add_widget(label("Name of this laptop", 15))
-            self.laptop_in = PatternInput(
-                text=s.laptop_name, allowed=r"[A-Za-z0-9._@-]", max_len=LAPTOP_NAME_MAX
-            )
-            g.add_widget(self.laptop_in)
+            g.add_widget(label("Set up this computer", 28, bold=True))
+            self._laptop_field(g)
         else:
             g.add_widget(label("Register a new session", 28, bold=True))
             g.add_widget(
                 label(
-                    "Each session gets its own pair of codes in the authenticator "
-                    "app: one to unlock for the session's time, one to open the "
-                    "settings.",
+                    "The session gets its own unlock code in the authenticator "
+                    "app. The settings code stays the same.",
                     15,
                     MUTED,
                 )
@@ -192,24 +239,14 @@ class RegisterScreen(Screen):
         g.add_widget(self.minutes_in)
         self.error = label("", 15, DANGER)
         g.add_widget(self.error)
-        buttons = [button("Create authenticator codes", self._create)]
-        if not self.first_time:
-            buttons.insert(0, button("Cancel", self.app.show_settings, color=MUTED))
-        g.add_widget(row(*buttons, height=48))
-        if self.first_time:
-            g.add_widget(
-                label("Already set up on another computer?", 20, ACCENT, bold=True)
+        back = self._build_welcome if self.first_time else self.app.show_settings
+        g.add_widget(
+            row(
+                button("Back" if self.first_time else "Cancel", back, color=MUTED),
+                button("Create authenticator codes", self._create),
+                height=48,
             )
-            g.add_widget(
-                label(
-                    "Export the settings there, then import them here to use the "
-                    "same authenticator codes.",
-                    14,
-                    MUTED,
-                )
-            )
-            self.import_form = ImportForm(self._imported)
-            self.import_form.add_to(g)
+        )
 
     def _imported(self, imported: transfer.Imported) -> None:
         s = self.app.settings
