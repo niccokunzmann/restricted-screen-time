@@ -29,8 +29,8 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 2. **Blocked:** the app goes fullscreen and stays on top (configurable). There
    is a grace period (default 60 s) to enter a code. A countdown appears only
    in the last seconds (default 20 s). When the grace period runs out, the
-   configured action runs: **lock screen**, **standby** or **shut down**
-   (or nothing, overlay only). The cycle then repeats.
+   configured action runs: **lock screen**, **standby** or **shut down**,
+   or nothing (overlay only, the default). The cycle then repeats.
 3. **Unlocked:** the window minimizes and counts down the session's time. Voice
    messages play X minutes before the lock and when the lock becomes active.
 
@@ -41,7 +41,7 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 | Laptop name | `user@laptop` form, default `<user>@<hostname>` |
 | Default unlock time for new sessions | 1–1440 min |
 | Maximize app and keep it in the foreground | yes / no |
-| Action after the grace period | lock screen, standby, shut down, nothing |
+| Action after the grace period | lock screen, standby, shut down, nothing (overlay only, default) |
 | Lock after X seconds (grace period) | 10–600 s |
 | Show timer for the last X seconds | 1 s up to the grace period |
 | Pause blocking | on/off, for 0–1440 min (0 = until switched off) |

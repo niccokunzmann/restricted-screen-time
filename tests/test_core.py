@@ -158,7 +158,9 @@ def test_setup_when_unregistered():
 
 
 def test_block_grace_and_action_cycle():
-    ctrl, rec, _clock, _ = make_ctrl(grace_seconds=60, timer_seconds=20)
+    ctrl, rec, _clock, _ = make_ctrl(
+        grace_seconds=60, timer_seconds=20, block_action="lock"
+    )
     ctrl.start()
     assert ctrl.state == BLOCKING
     run(ctrl, 39)
@@ -262,7 +264,9 @@ def test_one_settings_code_for_all_sessions():
 
 
 def test_time_running_out_in_settings_does_not_lock():
-    ctrl, rec, clock, session = make_ctrl(grace_seconds=10, timer_seconds=5)
+    ctrl, rec, clock, session = make_ctrl(
+        grace_seconds=10, timer_seconds=5, block_action="lock"
+    )
     ctrl.start()
     ctrl.unlock(session)
     ctrl.open_settings()
@@ -275,3 +279,8 @@ def test_time_running_out_in_settings_does_not_lock():
     assert rec.actions == []
     run(ctrl, 2, clock)
     assert rec.actions == ["lock"]
+
+
+def test_default_is_overlay_only():
+    assert Settings().block_action == "none"
+    assert Settings().maximize_foreground  # the overlay needs it

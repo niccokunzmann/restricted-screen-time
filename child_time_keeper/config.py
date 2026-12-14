@@ -177,7 +177,7 @@ class Settings(_Model):
         UnlockMinutes, Field(title="Default unlock time (minutes)")
     ] = 60
     maximize_foreground: bool = True
-    block_action: BlockAction = "lock"
+    block_action: BlockAction = "none"  # overlay only
     grace_seconds: GraceSeconds = 60  # "lock screen after X seconds"
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     paused: bool = False
