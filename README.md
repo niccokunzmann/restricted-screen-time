@@ -223,6 +223,11 @@ The site is a Hugo project in `website/`. Pages are Markdown in
 data into `website/generated/` (git-ignored), which Hugo mounts into the site.
 Preview it locally with `make site-serve` (needs a built `./repo`, from `make flatpak`).
 
+The home page has install tabs for Linux, Windows and macOS
+(`layouts/_partials/install-tabs.html`). `assets/site.js` selects the
+visitor's system and adds a copy button to every code block. The tabs also
+work without JavaScript.
+
 ## Limitations
 
 * **A determined child with technical skills can get around it.** The app

@@ -1,0 +1,52 @@
+{{- /* Install instructions with one tab per operating system. The tabs work
+without JavaScript (radio buttons); site.js only selects the visitor's OS. */ -}}
+{{- $download := printf "%s/releases/latest/download/" site.Params.source -}}
+<div class="tabs">
+  <input type="radio" name="os" id="tab-linux" checked>
+  <label for="tab-linux">Linux</label>
+  <input type="radio" name="os" id="tab-windows">
+  <label for="tab-windows">Windows</label>
+  <input type="radio" name="os" id="tab-macos">
+  <label for="tab-macos">macOS</label>
+
+  <div class="panel" id="panel-linux">
+    <h3>Flatpak</h3>
+    {{ partial "install.html" . }}
+    <p>Or download the single-file bundle
+      <a href="{{ $download }}child-time-keeper.flatpak">child-time-keeper.flatpak</a>
+      and install it. It then doesn't receive updates.</p>
+    <pre><code>flatpak install --user child-time-keeper.flatpak</code></pre>
+  </div>
+
+  <div class="panel" id="panel-windows">
+    <p>Paste this into <strong>PowerShell</strong>. It installs the app for the
+      current user and starts it:</p>
+    <pre><code>$dir = "$env:LOCALAPPDATA\Programs\ChildTimeKeeper"
+New-Item -ItemType Directory -Force $dir | Out-Null
+Invoke-WebRequest {{ $download }}ChildTimeKeeper-windows.exe -OutFile "$dir\ChildTimeKeeper.exe"
+Start-Process "$dir\ChildTimeKeeper.exe"</code></pre>
+    <p>Or download <a href="{{ $download }}ChildTimeKeeper-windows.exe">ChildTimeKeeper-windows.exe</a>,
+      move it to a folder where it can stay, and start it. The file is not
+      signed, so Windows may show “Windows protected your PC”: click
+      <em>More info</em>, then <em>Run anyway</em>.</p>
+    <p>From then on it starts at every login.</p>
+  </div>
+
+  <div class="panel" id="panel-macos">
+    <p>For Macs with Apple silicon (M1 or newer). Paste this into
+      <strong>Terminal</strong>. It installs the app into your Applications
+      folder and starts it:</p>
+    <pre><code>curl -L -o /tmp/ChildTimeKeeper-macos.zip {{ $download }}ChildTimeKeeper-macos.zip
+mkdir -p ~/Applications
+ditto -x -k /tmp/ChildTimeKeeper-macos.zip ~/Applications
+open ~/Applications/ChildTimeKeeper.app</code></pre>
+    <p>Or download <a href="{{ $download }}ChildTimeKeeper-macos.zip">ChildTimeKeeper-macos.zip</a>
+      and move the app into Applications. The app is not notarized by Apple: if
+      macOS refuses to open it, open <em>System Settings → Privacy &amp;
+      Security</em> and click <em>Open Anyway</em>.</p>
+    <p>From then on it starts at every login. Allow microphone access to
+      record voice messages, and Accessibility access so it can lock the
+      screen.</p>
+  </div>
+</div>
+<p class="muted">All files: <a href="{{ site.Params.source }}/releases/latest">latest release</a>{{ with hugo.Data.release.version }} ({{ . }}){{ end }}.</p>
