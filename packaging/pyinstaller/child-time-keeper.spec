@@ -3,6 +3,13 @@
 import os
 import sys
 
+# On Windows, PyInstaller imports every collected package in a child process to
+# find DLL paths. Importing kivy.core.window opens a window, and without OpenGL 2
+# (CI runners) Kivy shows a modal error box, so the build hangs. With the mock GL
+# backend Kivy skips that check. This affects only the build, not the built app.
+os.environ["KIVY_GL_BACKEND"] = "mock"
+os.environ.setdefault("KIVY_NO_ARGS", "1")
+
 from kivy.tools.packaging.pyinstaller_hooks import get_deps_minimal, hookspath, runtime_hooks
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
