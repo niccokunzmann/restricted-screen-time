@@ -44,7 +44,6 @@ from .config import (
     Settings,
     ValidationError,
     VoiceFile,
-    check,
     voice_dir,
 )
 
@@ -54,8 +53,22 @@ SUFFIX = ".ctk"
 MAX_FILE_BYTES = 64 * 1024 * 1024
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1  # about 0.1 s and 32 MB
 PASSWORD_MIN = 8
+PASSWORD_MAX = 200
 
-Password = Annotated[str, StringConstraints(min_length=PASSWORD_MIN, max_length=200)]
+
+def password_problem(password: str, repeated: str | None = None) -> str | None:
+    """Why ``password`` cannot protect an export, or None if it can."""
+    if not password:
+        return "Enter a password."
+    if not password.strip():
+        return "The password must not be only spaces."
+    if len(password) < PASSWORD_MIN:
+        return f"The password needs at least {PASSWORD_MIN} characters."
+    if len(password) > PASSWORD_MAX:
+        return f"The password must not be longer than {PASSWORD_MAX} characters."
+    if repeated is not None and repeated != password:
+        return "The passwords are not the same."
+    return None
 
 
 # ---------------------------------------------------------------- file schema
@@ -166,7 +179,9 @@ def export_settings(
     settings: Settings, password: str, directory: Path | None = None
 ) -> Path:
     """Write an encrypted settings file; returns its path."""
-    password = check(Password, password, "Password")
+    problem = password_problem(password)
+    if problem:
+        raise ValidationError(problem)
     voice_files = {}
     for msg in settings.voice_messages:
         with contextlib.suppress(OSError):  # a missing recording is left out

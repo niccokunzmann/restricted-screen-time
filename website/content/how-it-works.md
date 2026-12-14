@@ -55,7 +55,7 @@ are closed. Updates keep all settings.
 
 The Linux (Flatpak) version installs updates by itself when it starts and then
 restarts into the new version. In the settings, **Updates** shows the version
-and can check for updates. On Windows and macOS, install the new version from
+and can check for updates. On Windows, install the new version from
 this website.
 
 ## Several computers

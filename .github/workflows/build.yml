@@ -31,14 +31,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # The systems that are released (macOS is paused for now).
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       # Only the Python of the releases: .python-version (3.13) for the
-      # Windows/macOS binaries, and the Flatpak runtime ships 3.13 as well.
+      # Windows binary, and the Flatpak runtime ships 3.13 as well.
       - run: uv sync --frozen
       - run: uv run --frozen pytest -q -n auto
 
@@ -117,8 +118,11 @@ jobs:
         include:
           - os: windows-latest
             out: ChildTimeKeeper-windows.exe
-          - os: macos-latest
-            out: ChildTimeKeeper-macos.zip
+          # macOS is paused for now. To build it again, add
+          #   - os: macos-latest
+          #     out: ChildTimeKeeper-macos.zip
+          # and the packaging step:
+          #   ditto -c -k --keepParent dist/ChildTimeKeeper.app ${{ matrix.out }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -129,67 +133,108 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: Move-Item dist/ChildTimeKeeper.exe ${{ matrix.out }}
-      - name: Package (macOS)
-        if: runner.os == 'macOS'
-        run: ditto -c -k --keepParent dist/ChildTimeKeeper.app ${{ matrix.out }}
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ runner.os }}
           path: ${{ matrix.out }}
 
-  release:
-    # Requires tests, checks and the Linux build; publishes even if a
-    # Windows/macOS build failed.
+  github-release:
+    # Requires tests, checks and the Linux build; publishes even if the
+    # Windows build failed.
     if: >-
       always() && startsWith(github.ref, 'refs/tags/v') && needs.test.result == 'success' &&
       needs.checks.result == 'success' && needs.flatpak.result == 'success'
     needs: [test, checks, flatpak, desktop]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     permissions:
-      contents: write   # create the GitHub release
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: artifacts
+      # Only the newest version becomes "Latest": the website's download links
+      # use releases/latest, so a release built late must not take it over.
+      # A re-run (for example after a failed Pages deployment) replaces the
+      # files of the existing release.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          files=$(find artifacts -type f)
+          latest=$(gh release view --json tagName --jq .tagName 2>/dev/null || echo v0)
+          newest=$(printf '%s\n%s\n' "$latest" "$GITHUB_REF_NAME" | sort -V | tail -n 1)
+          is_latest=$([ "$newest" = "$GITHUB_REF_NAME" ] && echo true || echo false)
+          echo "Latest release: $latest; $GITHUB_REF_NAME becomes latest: $is_latest"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+              --latest="$is_latest" --title "Child Time Keeper $GITHUB_REF_NAME" $files
+          fi
+
+  pages:
+    # The Hugo site with the Flatpak repository, after the GitHub release
+    # (the site's releases/latest links need it).
+    if: always() && needs.github-release.result == 'success'
+    needs: [github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    # One deployment at a time; a newer waiting one replaces an older waiting one.
     concurrency:
       group: pages
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      # 1. GitHub release first, so the site's releases/latest links work.
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A re-run of this job (for example after a failed Pages deployment)
-        # replaces the files of the existing release.
+      - id: pages
+        uses: actions/configure-pages@v5
+      # A release that finishes late must not replace a newer website (and
+      # with it the Flatpak repository, which would go back a version).
+      - name: Is this version newer than the website's?
+        id: newer
         run: |
-          files=$(find artifacts/release-* -type f)
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          version="${GITHUB_REF_NAME#v}"
+          # The query string bypasses the CDN cache of GitHub Pages.
+          live=$(curl -fsSL "${{ steps.pages.outputs.base_url }}/version.txt?$(date +%s)" \
+            | tr -d '[:space:]') || live=0
+          [ -n "$live" ] || live=0
+          newest=$(printf '%s\n%s\n' "$live" "$version" | sort -V | tail -n 1)
+          echo "Website: $live, this release: $version"
+          if [ "$newest" = "$version" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-              --title "Child Time Keeper $GITHUB_REF_NAME" $files
+            echo "::notice::The website already has the newer version $live; not deployed."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
-      # 2. Hugo site with the Flatpak repository.
+      - uses: actions/download-artifact@v4
+        if: steps.newer.outputs.deploy == 'true'
+        with:
+          name: flatpak-repo
+          path: artifacts/flatpak-repo
       - name: Install Hugo
+        if: steps.newer.outputs.deploy == 'true'
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.172.2"
-      - id: pages
-        uses: actions/configure-pages@v5
       - name: Build site
+        if: steps.newer.outputs.deploy == 'true'
         run: |
           tar -xf artifacts/flatpak-repo/flatpak-repo.tar
           python3 packaging/pages/prepare_site.py --repo repo --version "$GITHUB_REF_NAME" \
             $( [ -f public.gpg ] && echo --gpg-public-key public.gpg )
           hugo --source website --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
       - uses: actions/upload-pages-artifact@v3
+        if: steps.newer.outputs.deploy == 'true'
         with:
           path: website/public
       - id: deploy
+        if: steps.newer.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4

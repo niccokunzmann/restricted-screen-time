@@ -2,7 +2,8 @@
 
 **Website and downloads: <https://niccokunzmann.github.io/restricted-screen-time/>**
 
-A screen-time keeper for Linux, Windows and macOS. It starts at login and
+A screen-time keeper for Linux and Windows (macOS builds are paused for
+now). It starts at login and
 blocks the computer when the allowed time is used up. A parent unlocks it with
 a 6-digit code from an authenticator app (Google Authenticator, Microsoft
 Authenticator, Aegis, FreeOTP, 2FAS, ...). A second, different code opens the
@@ -124,7 +125,7 @@ refuses such an update if the new version needs more permissions; then
 `flatpak update` or the software center installs it. The single-file bundle
 has no repository and gets no updates.
 
-Windows, macOS and `make install` don't update themselves yet: install the new
+Windows and `make install` don't update themselves yet: install the new
 version from the website.
 
 ## Native install (alternative to Flatpak)
@@ -140,8 +141,10 @@ Needs [uv](https://docs.astral.sh/uv/). Recording voice messages needs PortAudio
 
 ## Windows and macOS
 
-CI builds `ChildTimeKeeper-windows.exe` and `ChildTimeKeeper-macos.zip` with
-PyInstaller and attaches them to each GitHub release. Autostart uses the
+CI builds `ChildTimeKeeper-windows.exe` with PyInstaller and attaches it to
+each GitHub release. macOS builds are paused for now: the PyInstaller spec
+still supports macOS, and `.github/workflows/build.yml` says how to turn the
+build back on. Autostart uses the
 `HKCU\...\Run` registry key or a LaunchAgent. On macOS, allow microphone access
 for voice messages, and Accessibility access for the lock shortcut.
 
@@ -234,13 +237,17 @@ Tests run on every push. Everything else happens only for version tags:
 
 The workflow `.github/workflows/build.yml` then:
 
-* builds the Flatpak repository and bundle, and the Windows and macOS apps,
-* creates a GitHub release with `child-time-keeper.flatpak`,
-  `ChildTimeKeeper-windows.exe` and `ChildTimeKeeper-macos.zip` attached,
+* builds the Flatpak repository and bundle, and the Windows app,
+* creates a GitHub release with `child-time-keeper.flatpak` and
+  `ChildTimeKeeper-windows.exe` attached. Only the highest version is marked
+  "Latest", so a release that finishes late doesn't take that over.
 * builds the Hugo site in `website/` and deploys it to GitHub Pages. The site
-  contains the Flatpak OSTree repository (`repo/`) and the Hugo-generated
-  `.flatpakref` / `.flatpakrepo` files. Its download links point to
-  `releases/latest/download/<file>`, so they always serve the newest release.
+  contains the Flatpak OSTree repository (`repo/`), the Hugo-generated
+  `.flatpakref` / `.flatpakrepo` files and `version.txt`. Its download links
+  point to `releases/latest/download/<file>`, so they always serve the newest
+  release. Before deploying, the job reads the live `version.txt` and skips
+  the deployment if the website already has a newer version, so an older
+  release never replaces the site or takes the Flatpak repository back.
 
 Recommended: sign the Flatpak repository. Run `make gpg-key` and store the
 private key as the repository secret `FLATPAK_GPG_PRIVATE_KEY`. Without it the

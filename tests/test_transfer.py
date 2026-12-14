@@ -108,10 +108,29 @@ def test_wrong_password(tmp_path):
         transfer.read_export(path, "wrong password")
 
 
-@pytest.mark.parametrize("password", ["", "short", "x" * 201])
-def test_password_rules(tmp_path, password):
-    with pytest.raises(ValidationError, match="Password"):
+@pytest.mark.parametrize(
+    ("password", "problem"),
+    [
+        ("", "Enter a password"),
+        (" " * 8, "only spaces"),
+        ("\t \t \t \t ", "only spaces"),
+        ("short", "at least 8"),
+        ("x" * 201, "longer than 200"),
+    ],
+)
+def test_password_rules(tmp_path, password, problem):
+    assert problem in transfer.password_problem(password)
+    with pytest.raises(ValidationError, match=problem):
         transfer.export_settings(computer_a(), password, tmp_path)
+    assert transfer.find_exports(tmp_path) == []
+
+
+def test_repeated_password():
+    assert transfer.password_problem(PASSWORD, PASSWORD) is None
+    assert transfer.password_problem(PASSWORD, PASSWORD + "x") == (
+        "The passwords are not the same."
+    )
+    assert transfer.password_problem(" spaces inside are fine ") is None
 
 
 def test_damaged_file(tmp_path):

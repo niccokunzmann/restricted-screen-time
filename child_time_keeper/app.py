@@ -855,11 +855,16 @@ class SettingsScreen(Screen):
         )
         self.export_pw2 = password_input("Repeat the password")
         g.add_widget(row(self.export_pw, self.export_pw2))
-        g.add_widget(
-            row(button("Export to the Downloads folder", self._export, width=320))
+        self.export_btn = button(
+            "Export to the Downloads folder", self._export, width=320
         )
+        g.add_widget(row(self.export_btn))
         self.export_status = label("", 14, MUTED)
         g.add_widget(self.export_status)
+        # Export only with a usable password, entered twice the same.
+        self.export_pw.bind(text=self._check_export_password)
+        self.export_pw2.bind(text=self._check_export_password)
+        self._check_export_password()
         g.add_widget(label("Import settings from another computer:", 15))
         self.import_form = ImportForm(self._imported)
         self.import_form.add_to(g)
@@ -1006,10 +1011,20 @@ class SettingsScreen(Screen):
         elif result:
             self.update_status.text = result.message
 
+    def _check_export_password(self, *_):
+        problem = transfer.password_problem(self.export_pw.text, self.export_pw2.text)
+        self.export_btn.disabled = problem is not None
+        st = self.export_status
+        if problem and not self.export_pw.text and not self.export_pw2.text:
+            problem = "Enter a password twice to export."
+        st.color, st.text = MUTED, problem or "Ready to export."
+        return problem
+
     def _export(self):
         st = self.export_status
-        if self.export_pw.text != self.export_pw2.text:
-            st.color, st.text = DANGER, "The passwords are not the same."
+        problem = self._check_export_password()
+        if problem:
+            st.color, st.text = DANGER, problem
             return
         try:
             path = transfer.export_settings(self.app.settings, self.export_pw.text)
@@ -1019,8 +1034,8 @@ class SettingsScreen(Screen):
         except OSError as exc:
             st.color, st.text = DANGER, f"Cannot write the file: {exc.strerror}."
             return
-        self.export_pw.text = self.export_pw2.text = ""
-        st.color, st.text = OK, f"Saved: {path}"
+        self.export_pw.text = self.export_pw2.text = ""  # updates the hint...
+        st.color, st.text = OK, f"Saved: {path}"  # ...so this comes after
         self.import_form.refresh()
 
     def _imported(self, imported: transfer.Imported):

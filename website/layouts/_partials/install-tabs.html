@@ -33,20 +33,14 @@ Start-Process "$dir\ChildTimeKeeper.exe"</code></pre>
   </div>
 
   <div class="panel" id="panel-macos">
-    <p>For Macs with Apple silicon (M1 or newer). Paste this into
-      <strong>Terminal</strong>. It installs the app into your Applications
-      folder and starts it:</p>
-    <pre><code>curl -L -o /tmp/ChildTimeKeeper-macos.zip {{ $download }}ChildTimeKeeper-macos.zip
-mkdir -p ~/Applications
-ditto -x -k /tmp/ChildTimeKeeper-macos.zip ~/Applications
-open ~/Applications/ChildTimeKeeper.app</code></pre>
-    <p>Or download <a href="{{ $download }}ChildTimeKeeper-macos.zip">ChildTimeKeeper-macos.zip</a>
-      and move the app into Applications. The app is not notarized by Apple: if
-      macOS refuses to open it, open <em>System Settings → Privacy &amp;
-      Security</em> and click <em>Open Anyway</em>.</p>
-    <p>From then on it starts at every login. Allow microphone access to
-      record voice messages, and Accessibility access so it can lock the
-      screen.</p>
+    {{- /* macOS builds are paused. The install steps were: curl -L -o
+    /tmp/ChildTimeKeeper-macos.zip {download}ChildTimeKeeper-macos.zip; ditto -x
+    -k ... ~/Applications; open ~/Applications/ChildTimeKeeper.app; then
+    Gatekeeper "Open Anyway", microphone and Accessibility access. */ -}}
+    <p>There is no macOS version at the moment. Builds for macOS are paused
+      for now.</p>
+    <p>If you know Python, you can run it from the
+      <a href="{{ site.Params.source }}">source code</a>.</p>
   </div>
 </div>
 <p class="muted">All files: <a href="{{ site.Params.source }}/releases/latest">latest release</a>{{ with hugo.Data.release.version }} ({{ . }}){{ end }}.</p>
