@@ -84,8 +84,9 @@ enforced (for example, the timer can't be longer than the grace period). The
 stored config is validated again on load.
 
 Other protections: a code that was used once is rejected (replay
-protection). After 5 wrong codes there is a 30 s cool-down. The window can't be
-closed or quit with Escape. Time spent in standby doesn't count. After a crash
+protection). A code works up to 3 minutes after the phone shows the next one.
+After 5 wrong codes there is a 30 s cool-down. The window can't be closed or
+quit with Escape. Time spent in standby doesn't count. After a crash
 or a quick reboot (within 10 min) the remaining time is restored. Otherwise the
 app starts blocked.
 
@@ -267,5 +268,6 @@ work without JavaScript.
   OS-level parental controls.
 * **On a pure Wayland session** (no XWayland) apps can't force themselves
   fullscreen or on top. The lock, standby and shutdown actions still work.
-* Phone and laptop clocks must be roughly in sync (±30 s are tolerated).
+* The phone's clock must not be more than about 30 s ahead of the laptop's
+  (codes are accepted for 3 minutes after they changed, 30 s before).
 * The UI is English only for now.

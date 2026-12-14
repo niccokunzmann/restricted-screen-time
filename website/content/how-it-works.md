@@ -24,7 +24,7 @@ runs: **lock screen**, **standby** or **shut down**, or nothing (the default:
 the block screen stays). After the computer is unlocked or woken up, the cycle
 starts again.
 
-A code works only once. After 5 wrong codes there is a 30 second pause.
+A code works only once, and up to 3 minutes after the phone shows the next one, so there is time to type it in. After 5 wrong codes there is a 30 second pause.
 
 ## Settings
 
@@ -73,5 +73,5 @@ export and import again.
   stop it. A separate non-admin account for the child helps.
 - On a pure Wayland session (without XWayland) apps can't force themselves
   fullscreen. Lock, standby and shutdown still work.
-- The phone's clock and the computer's clock must be within about 30 seconds
-  of each other.
+- The phone's clock must not be more than about 30 seconds ahead of the
+  computer's clock.

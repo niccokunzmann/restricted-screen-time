@@ -29,10 +29,29 @@ def test_verify_window_and_replay():
     step = totp.verify(s, code, now=now)
     assert step is not None
     assert totp.verify(s, code, now=now + 30) == step  # drift tolerated
-    assert totp.verify(s, code, now=now + 120) is None  # too old
     assert totp.verify(s, code, now=now, last_step=step) is None  # replay
     assert totp.verify(s, "12345", now=now) is None
     assert totp.verify(s, "abcdef", now=now) is None
+
+
+def test_code_works_3_minutes_after_it_changed():
+    s = totp.new_secret()
+    shown = 1_000_020.0  # the code is on the phone from 1_000_020 to 1_000_050
+    code = totp.totp(s, shown)
+    changed = (shown // 30 + 1) * 30  # the phone shows the next code
+    assert totp.verify(s, code, now=changed + 180 - 1) is not None
+    assert totp.verify(s, code, now=changed + 180) is None  # too old
+    assert totp.verify(s, code, now=shown - 30) is not None  # phone clock ahead
+    assert totp.verify(s, code, now=shown - 60) is None
+
+
+def test_used_code_and_older_codes_stop_working():
+    s = totp.new_secret()
+    now = 1_000_000.0
+    newer = totp.verify(s, totp.totp(s, now), now=now + 60)
+    assert newer is not None
+    older = totp.totp(s, now - 30)
+    assert totp.verify(s, older, now=now + 60, last_step=newer) is None
 
 
 def test_provisioning_uri():

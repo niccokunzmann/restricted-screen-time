@@ -15,6 +15,13 @@ import pyotp
 from pyotp.utils import strings_equal
 
 CODE_RE = re.compile(r"^\d{6}$")
+STEP_SECONDS = 30  # a new code every 30 seconds (RFC 6238 default)
+# A code still works for 3 minutes after the phone has moved on to the next
+# one, so there is time to type it in. Wrong codes have a cool-down
+# (controller.MAX_FAILURES), so a few more valid codes do not help guessing.
+VALID_AFTER_SECONDS = 180
+PAST_STEPS = VALID_AFTER_SECONDS // STEP_SECONDS
+FUTURE_STEPS = 1  # the phone's clock may be a little ahead
 _LABEL_UNSAFE = re.compile(r"[^A-Za-z0-9 ._@()+-]")  # ':' is reserved in otpauth labels
 
 
@@ -30,16 +37,18 @@ def verify(
     secret: str,
     code: str,
     now: float | None = None,
-    window: int = 1,
     last_step: int = -1,
 ) -> int | None:
-    """Return the matched time step (newer than ``last_step``) or None."""
+    """Return the matched time step (newer than ``last_step``) or None.
+
+    Codes of the last PAST_STEPS steps are accepted, and of the next one.
+    """
     code = (code or "").strip()
     if not CODE_RE.match(code):
         return None
     otp = pyotp.TOTP(secret)
     current = otp.timecode(otp_datetime(now))
-    for step in range(current - window, current + window + 1):
+    for step in range(current - PAST_STEPS, current + FUTURE_STEPS + 1):
         if step > last_step and strings_equal(otp.generate_otp(step), code):
             return step
     return None
