@@ -40,6 +40,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      # Same checks as the pre-commit hooks, with the ruff version from uv.lock.
+      - name: Code is formatted (run "make format" or "uv run pre-commit run --all-files")
+        run: uv run --frozen ruff format --check --diff .
+      - name: Ruff checks pass
+        run: uv run --frozen ruff check --output-format=github .
       - name: Flatpak dependency list matches uv.lock
         run: |
           uv run python tools/gen_flatpak_deps.py

@@ -19,10 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "packaging" / "flatpak" / "python3-deps.json"
-PY = (3, 13)                      # Python of org.freedesktop.Platform 25.08
+PY = (3, 13)  # Python of org.freedesktop.Platform 25.08
 ARCHES = ("x86_64", "aarch64")
 WHEEL_RE = re.compile(
-    r"^(?P<name>[^-]+)-(?P<ver>[^-]+)(-\d[^-]*)?-(?P<py>[^-]+)-(?P<abi>[^-]+)-(?P<plat>[^-]+)\.whl$")
+    r"^(?P<name>[^-]+)-(?P<ver>[^-]+)(-\d[^-]*)?-(?P<py>[^-]+)-(?P<abi>[^-]+)-(?P<plat>[^-]+)\.whl$"
+)
 
 
 def norm(name: str) -> str:
@@ -31,12 +32,24 @@ def norm(name: str) -> str:
 
 def linux_requirements() -> dict[str, str]:
     out = subprocess.run(
-        ["uv", "export", "--frozen", "--no-dev", "--no-emit-project", "--no-hashes",
-         "--no-header", "--no-annotate"],
-        cwd=ROOT, check=True, capture_output=True, text=True).stdout
+        [
+            "uv",
+            "export",
+            "--frozen",
+            "--no-dev",
+            "--no-emit-project",
+            "--no-hashes",
+            "--no-header",
+            "--no-annotate",
+        ],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
     reqs = {}
-    for line in out.splitlines():
-        line = line.strip()
+    for raw in out.splitlines():
+        line = raw.strip()
         if not line or line.startswith("#"):
             continue
         spec, _, marker = line.partition(";")
@@ -89,8 +102,11 @@ def main() -> int:
         urls = {w["url"] for w in picks.values()}
         for url in sorted(urls):
             whl = next(w for w in picks.values() if w["url"] == url)
-            entry = {"type": "file", "url": url,
-                     "sha256": whl["hash"].removeprefix("sha256:")}
+            entry = {
+                "type": "file",
+                "url": url,
+                "sha256": whl["hash"].removeprefix("sha256:"),
+            }
             arches = [a for a, w in picks.items() if w["url"] == url]
             if len(arches) != len(ARCHES):
                 entry["only-arches"] = arches
@@ -99,8 +115,10 @@ def main() -> int:
         "name": "python3-deps",
         "buildsystem": "simple",
         "build-commands": [
-            "pip3 install --verbose --no-index --no-deps --no-build-isolation "
-            "--prefix=${FLATPAK_DEST} *.whl"
+            (
+                "pip3 install --verbose --no-index --no-deps --no-build-isolation "
+                "--prefix=${FLATPAK_DEST} *.whl"
+            )
         ],
         "sources": sources,
     }

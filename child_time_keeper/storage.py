@@ -24,10 +24,25 @@ MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 _migrated: set[Path] = set()
 
 
-SETTINGS_COLUMNS = ("laptop_name", "default_unlock_minutes", "maximize_foreground",
-                    "block_action", "grace_seconds", "timer_seconds", "paused", "pause_until")
-SESSION_COLUMNS = ("id", "name", "minutes", "unlock_secret", "settings_secret",
-                   "last_unlock_step", "last_settings_step")
+SETTINGS_COLUMNS = (
+    "laptop_name",
+    "default_unlock_minutes",
+    "maximize_foreground",
+    "block_action",
+    "grace_seconds",
+    "timer_seconds",
+    "paused",
+    "pause_until",
+)
+SESSION_COLUMNS = (
+    "id",
+    "name",
+    "minutes",
+    "unlock_secret",
+    "settings_secret",
+    "last_unlock_step",
+    "last_settings_step",
+)
 VOICE_COLUMNS = ("id", "trigger", "file", "minutes_before")
 STATE_COLUMNS = ("state", "remaining", "session", "saved_at")
 
@@ -75,8 +90,17 @@ def connect(path: Path | None = None):
 def _insert(conn, table: str, columns: tuple[str, ...], row: dict, **extra) -> None:
     cols = (*columns, *extra)
     marks = ", ".join("?" for _ in cols)
-    conn.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({marks})",
-                 [row[c] for c in columns] + list(extra.values()))
+    # Table and column names are constants of this module; values are bound.
+    conn.execute(
+        f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({marks})",  # noqa: S608
+        [row[c] for c in columns] + list(extra.values()),
+    )
+
+
+def _select_ordered(conn, table: str, columns: tuple[str, ...]) -> list[dict]:
+    # Table and column names are constants of this module.
+    query = f"SELECT {', '.join(columns)} FROM {table} ORDER BY position"  # noqa: S608
+    return [dict(r) for r in conn.execute(query)]
 
 
 # ---------------------------------------------------------------- settings
@@ -90,10 +114,8 @@ def load_settings(path: Path | None = None) -> Settings:
         data = {c: row[c] for c in SETTINGS_COLUMNS}
         data["maximize_foreground"] = bool(data["maximize_foreground"])
         data["paused"] = bool(data["paused"])
-        data["sessions"] = [dict(r) for r in conn.execute(
-            f"SELECT {', '.join(SESSION_COLUMNS)} FROM sessions ORDER BY position")]
-        data["voice_messages"] = [dict(r) for r in conn.execute(
-            f"SELECT {', '.join(VOICE_COLUMNS)} FROM voice_messages ORDER BY position")]
+        data["sessions"] = _select_ordered(conn, "sessions", SESSION_COLUMNS)
+        data["voice_messages"] = _select_ordered(conn, "voice_messages", VOICE_COLUMNS)
     return Settings.parse(data)
 
 

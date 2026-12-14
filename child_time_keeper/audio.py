@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import ctypes.util
+import functools
 import logging
 import threading
 import uuid
@@ -16,14 +18,10 @@ log = logging.getLogger(__name__)
 SAMPLE_RATE = 22050
 MAX_SECONDS = LIMITS["voice_record_seconds"][1]
 
-_sd = None
-_sd_error = ""
 
-
+@functools.cache
 def _load_sounddevice():
-    global _sd, _sd_error
-    if _sd is not None or _sd_error:
-        return _sd
+    """Return ``(sounddevice module or None, error message)``, importing once."""
     original = ctypes.util.find_library
 
     def find_library(name):
@@ -38,17 +36,18 @@ def _load_sounddevice():
     ctypes.util.find_library = find_library
     try:
         import sounddevice
-        _sd = sounddevice
     except Exception as exc:  # noqa: BLE001 - OSError if PortAudio is missing
-        _sd_error = f"Recording is not available: {exc}"
-        log.warning(_sd_error)
+        error = f"Recording is not available: {exc}"
+        log.warning("%s", error)
+        return None, error
     finally:
         ctypes.util.find_library = original
-    return _sd
+    return sounddevice, ""
 
 
 def recording_available() -> tuple[bool, str]:
-    return (_load_sounddevice() is not None, _sd_error)
+    sd, error = _load_sounddevice()
+    return (sd is not None, error)
 
 
 class Recorder:
@@ -73,12 +72,13 @@ class Recorder:
                 self.frames += frames
 
     def start(self) -> None:
-        sd = _load_sounddevice()
+        sd, error = _load_sounddevice()
         if sd is None:
-            raise RuntimeError(_sd_error)
+            raise RuntimeError(error)
         self._chunks, self.frames = [], 0
-        self._stream = sd.RawInputStream(samplerate=SAMPLE_RATE, channels=1,
-                                         dtype="int16", callback=self._callback)
+        self._stream = sd.RawInputStream(
+            samplerate=SAMPLE_RATE, channels=1, dtype="int16", callback=self._callback
+        )
         self._stream.start()
 
     def stop(self) -> str | None:
@@ -109,6 +109,7 @@ _playing = []
 
 def play(path: Path) -> None:
     from kivy.core.audio import SoundLoader
+
     if not Path(path).exists():
         log.warning("Voice file missing: %s", path)
         return
@@ -118,12 +119,10 @@ def play(path: Path) -> None:
         return
     sound.volume = 1.0
     _playing.append(sound)
-    del _playing[:-4]   # keep references so playback isn't garbage collected
+    del _playing[:-4]  # keep references so playback isn't garbage collected
     sound.play()
 
 
 def delete(file_name: str) -> None:
-    try:
+    with contextlib.suppress(OSError):
         (voice_dir() / file_name).unlink()
-    except OSError:
-        pass

@@ -7,7 +7,7 @@ that was accepted once cannot be used again.
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import re
 import time
 
@@ -26,8 +26,13 @@ def totp(secret: str, now: float | None = None) -> str:
     return pyotp.TOTP(secret).at(time.time() if now is None else now)
 
 
-def verify(secret: str, code: str, now: float | None = None,
-           window: int = 1, last_step: int = -1) -> int | None:
+def verify(
+    secret: str,
+    code: str,
+    now: float | None = None,
+    window: int = 1,
+    last_step: int = -1,
+) -> int | None:
     """Return the matched time step (newer than ``last_step``) or None."""
     code = (code or "").strip()
     if not CODE_RE.match(code):
@@ -40,10 +45,9 @@ def verify(secret: str, code: str, now: float | None = None,
     return None
 
 
-def otp_datetime(now: float | None) -> datetime.datetime:
+def otp_datetime(now: float | None) -> dt.datetime:
     # timezone-aware, so pyotp does not round-trip through local time (DST)
-    return datetime.datetime.fromtimestamp(time.time() if now is None else now,
-                                           tz=datetime.timezone.utc)
+    return dt.datetime.fromtimestamp(time.time() if now is None else now, tz=dt.UTC)
 
 
 def clean_label(text: str) -> str:
@@ -51,9 +55,10 @@ def clean_label(text: str) -> str:
 
 
 def provisioning_uri(secret: str, account: str, issuer: str) -> str:
-    return pyotp.TOTP(secret).provisioning_uri(name=clean_label(account),
-                                               issuer_name=clean_label(issuer))
+    return pyotp.TOTP(secret).provisioning_uri(
+        name=clean_label(account), issuer_name=clean_label(issuer)
+    )
 
 
 def format_secret(secret: str) -> str:
-    return " ".join(secret[i:i + 4] for i in range(0, len(secret), 4))
+    return " ".join(secret[i : i + 4] for i in range(0, len(secret), 4))

@@ -28,15 +28,25 @@ def _run(cmd: list[str]) -> bool:
     if not shutil.which(cmd[0]):
         return False
     try:
-        return subprocess.run(cmd, timeout=15, capture_output=True).returncode == 0
+        # Fixed commands from this module, resolved on PATH like a shell would.
+        result = subprocess.run(cmd, timeout=15, capture_output=True, check=False)  # noqa: S603
     except (OSError, subprocess.SubprocessError):
         return False
+    return result.returncode == 0
 
 
 # ---------------------------------------------------------------- Linux / D-Bus
 
-def _dbus_call(bus: str, name: str, path: str, interface: str, method: str,
-               signature: str | None = None, body: tuple = ()) -> bool:
+
+def _dbus_call(
+    bus: str,
+    name: str,
+    path: str,
+    interface: str,
+    method: str,
+    signature: str | None = None,
+    body: tuple = (),
+) -> bool:
     try:
         from jeepney import DBusAddress, new_method_call
         from jeepney.io.blocking import open_dbus_connection
@@ -48,23 +58,42 @@ def _dbus_call(bus: str, name: str, path: str, interface: str, method: str,
         msg = new_method_call(addr, method, signature, body)
         with open_dbus_connection(bus=bus) as conn:
             unwrap_msg(conn.send_and_get_reply(msg, timeout=10))
-        return True
     except Exception as exc:  # noqa: BLE001 - any D-Bus failure -> try next method
         log.info("D-Bus %s.%s failed: %s", interface, method, exc)
         return False
+    return True
 
 
-LOGIN1 = ("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
+LOGIN1 = (
+    "org.freedesktop.login1",
+    "/org/freedesktop/login1",
+    "org.freedesktop.login1.Manager",
+)
 
 
 def _linux_lock() -> bool:
     attempts = [
-        lambda: _dbus_call("SESSION", "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver",
-                           "org.freedesktop.ScreenSaver", "Lock"),
-        lambda: _dbus_call("SESSION", "org.gnome.ScreenSaver", "/org/gnome/ScreenSaver",
-                           "org.gnome.ScreenSaver", "Lock"),
-        lambda: _dbus_call("SYSTEM", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
-                           "org.freedesktop.login1.Session", "Lock"),
+        lambda: _dbus_call(
+            "SESSION",
+            "org.freedesktop.ScreenSaver",
+            "/org/freedesktop/ScreenSaver",
+            "org.freedesktop.ScreenSaver",
+            "Lock",
+        ),
+        lambda: _dbus_call(
+            "SESSION",
+            "org.gnome.ScreenSaver",
+            "/org/gnome/ScreenSaver",
+            "org.gnome.ScreenSaver",
+            "Lock",
+        ),
+        lambda: _dbus_call(
+            "SYSTEM",
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1/session/auto",
+            "org.freedesktop.login1.Session",
+            "Lock",
+        ),
         lambda: _run(["loginctl", "lock-session"]),
         lambda: _run(["xdg-screensaver", "lock"]),
     ]
@@ -72,20 +101,24 @@ def _linux_lock() -> bool:
 
 
 def _linux_suspend() -> bool:
-    return (_dbus_call("SYSTEM", *LOGIN1, "Suspend", "b", (False,))
-            or _run(["systemctl", "suspend"]))
+    return _dbus_call("SYSTEM", *LOGIN1, "Suspend", "b", (False,)) or _run(
+        ["systemctl", "suspend"]
+    )
 
 
 def _linux_shutdown() -> bool:
-    return (_dbus_call("SYSTEM", *LOGIN1, "PowerOff", "b", (False,))
-            or _run(["systemctl", "poweroff"]))
+    return _dbus_call("SYSTEM", *LOGIN1, "PowerOff", "b", (False,)) or _run(
+        ["systemctl", "poweroff"]
+    )
 
 
 # ---------------------------------------------------------------- Windows
 
+
 def _win_lock() -> bool:
     try:
         import ctypes
+
         return bool(ctypes.windll.user32.LockWorkStation())
     except Exception:  # noqa: BLE001
         return _run(["rundll32.exe", "user32.dll,LockWorkStation"])
@@ -94,8 +127,13 @@ def _win_lock() -> bool:
 def _win_suspend() -> bool:
     try:
         import ctypes
-        # SetSuspendState(hibernate=False, force=False, disableWakeEvents=False)
-        return bool(ctypes.windll.powrprof.SetSuspendState(False, False, False))
+
+        hibernate = force = disable_wake_events = False
+        return bool(
+            ctypes.windll.powrprof.SetSuspendState(
+                hibernate, force, disable_wake_events
+            )
+        )
     except Exception:  # noqa: BLE001
         return _run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
 
@@ -106,10 +144,18 @@ def _win_shutdown() -> bool:
 
 # ---------------------------------------------------------------- macOS
 
+
 def _mac_lock() -> bool:
-    return (_run(["osascript", "-e", 'tell application "System Events" to keystroke "q" '
-                  'using {control down, command down}'])
-            or _run(["pmset", "displaysleepnow"]))
+    return _run(
+        [
+            "osascript",
+            "-e",
+            (
+                'tell application "System Events" to keystroke "q" '
+                "using {control down, command down}"
+            ),
+        ]
+    ) or _run(["pmset", "displaysleepnow"])
 
 
 def _mac_suspend() -> bool:
@@ -123,7 +169,11 @@ def _mac_shutdown() -> bool:
 # ---------------------------------------------------------------- API
 
 _TABLE = {
-    "linux": {"lock": _linux_lock, "suspend": _linux_suspend, "shutdown": _linux_shutdown},
+    "linux": {
+        "lock": _linux_lock,
+        "suspend": _linux_suspend,
+        "shutdown": _linux_shutdown,
+    },
     "win32": {"lock": _win_lock, "suspend": _win_suspend, "shutdown": _win_shutdown},
     "darwin": {"lock": _mac_lock, "suspend": _mac_suspend, "shutdown": _mac_shutdown},
 }
@@ -136,7 +186,9 @@ def perform(action: str) -> bool:
     if dry_run():
         log.warning("DRY RUN: would perform %r", action)
         return True
-    platform = "linux" if sys.platform.startswith(("linux", "freebsd")) else sys.platform
+    platform = (
+        "linux" if sys.platform.startswith(("linux", "freebsd")) else sys.platform
+    )
     func = _TABLE.get(platform, {}).get(action)
     if func is None:
         log.error("Action %r is not supported on %s", action, sys.platform)

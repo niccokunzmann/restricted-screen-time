@@ -1,5 +1,7 @@
 # Child Time Keeper
 
+**Website and downloads: <https://niccokunzmann.github.io/restricted-screen-time/>**
+
 A screen-time keeper for Linux, Windows and macOS. It starts at login and
 blocks the computer when the allowed time is used up. A parent unlocks it with
 a 6-digit code from an authenticator app (Google Authenticator, Microsoft
@@ -95,14 +97,36 @@ for voice messages, and Accessibility access for the lock shortcut.
 ## Development
 
 ```sh
-make sync       # uv sync
+make dev        # uv sync + install the pre-commit hooks (once per clone)
 make test       # unit tests
+make lint       # all pre-commit hooks on all files
 make run-dry    # throw-away config, actions are only logged (CTK_DRY_RUN=1)
 make flatpak    # build and install the Flatpak locally (needs flatpak-builder)
 ```
 
 Environment variables: `CTK_DRY_RUN=1` (don't really lock or shut down),
 `CTK_NO_AUTOSTART=1`, `CTK_CONFIG_DIR=<dir>`.
+
+### pre-commit
+
+As in [icalendar](https://github.com/collective/icalendar), commits run
+[pre-commit](https://pre-commit.com/) hooks:
+
+- [ruff](https://docs.astral.sh/ruff/) checks and formats the code (rules in
+  `pyproject.toml`; CI runs the same checks).
+- `debug-statements` rejects leftover `breakpoint()` and `pdb` imports.
+- [ai-prompt-auto-commit](https://github.com/pycalendar/ai-prompt-auto-commit)
+  appends the prompts given to Claude Code or Codex (recorded in the ignored
+  `.prompts/` folder) to the commit message under `AI Prompts:`.
+
+When you update ruff, change the version in both `.pre-commit-config.yaml` and
+`pyproject.toml`. To update the hooks:
+
+```sh
+uv run pre-commit autoupdate
+git add .pre-commit-config.yaml
+uv run pre-commit run --hook-stage manual prepare-ai-repository
+```
 
 After changing dependencies, run `make flatpak-deps`. It regenerates
 `packaging/flatpak/python3-deps.json` (offline wheel sources with sha256)

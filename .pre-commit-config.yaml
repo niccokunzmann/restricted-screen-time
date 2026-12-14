@@ -1,0 +1,27 @@
+# Set up once per clone:  make dev   (or: uv run pre-commit install)
+# Run on everything:      uv run pre-commit run --all-files
+default_install_hook_types: [pre-commit, prepare-commit-msg, post-commit]
+
+repos:
+  - repo: https://github.com/PyCalendar/ai-prompt-auto-commit
+    rev: v0.2.1
+    hooks:
+      - id: prepare-ai-repository
+      - id: unstage-ai-prompts
+      - id: append-ai-prompts
+      - id: archive-ai-prompts
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: debug-statements
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7 # also update pyproject.toml
+    hooks:
+      # Run the linter.
+      - id: ruff-check
+        args: [--config, "pyproject.toml", --fix]
+      # Run the formatter.
+      - id: ruff-format
+        args: [--config, "pyproject.toml"]

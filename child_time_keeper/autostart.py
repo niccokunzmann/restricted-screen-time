@@ -27,7 +27,7 @@ def in_flatpak() -> bool:
 def launch_command() -> list[str]:
     if in_flatpak():
         return ["flatpak", "run", os.environ.get("FLATPAK_ID", APP_ID)]
-    if getattr(sys, "frozen", False):           # PyInstaller build
+    if getattr(sys, "frozen", False):  # PyInstaller build
         return [sys.executable]
     exe = shutil.which("child-time-keeper")
     if exe:
@@ -56,16 +56,22 @@ def _linux() -> Path | None:
         "X-GNOME-Autostart-Delay=2\n"
         "X-KDE-autostart-after=panel\n"
         "NoDisplay=false\n"
-        "Hidden=false\n", encoding="utf-8")
+        "Hidden=false\n",
+        encoding="utf-8",
+    )
     return target
 
 
 def _windows() -> str:
     import winreg  # type: ignore[import-not-found]
+
     cmd = " ".join(f'"{c}"' if " " in c else c for c in launch_command())
-    key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                         r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
-                         winreg.KEY_SET_VALUE)
+    key = winreg.OpenKey(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Microsoft\Windows\CurrentVersion\Run",
+        0,
+        winreg.KEY_SET_VALUE,
+    )
     with key:
         winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, cmd)
     return cmd
@@ -74,9 +80,16 @@ def _windows() -> str:
 def _macos() -> Path:
     target = Path.home() / "Library" / "LaunchAgents" / f"{APP_ID}.plist"
     target.parent.mkdir(parents=True, exist_ok=True)
-    with open(target, "wb") as fh:
-        plistlib.dump({"Label": APP_ID, "ProgramArguments": launch_command(),
-                       "RunAtLoad": True, "KeepAlive": False}, fh)
+    with target.open("wb") as fh:
+        plistlib.dump(
+            {
+                "Label": APP_ID,
+                "ProgramArguments": launch_command(),
+                "RunAtLoad": True,
+                "KeepAlive": False,
+            },
+            fh,
+        )
     return target
 
 
@@ -93,5 +106,5 @@ def ensure_autostart() -> None:
         else:
             return
         log.info("Autostart registered: %s", where or "system wide entry")
-    except Exception as exc:  # noqa: BLE001
-        log.error("Could not register autostart: %s", exc)
+    except Exception:
+        log.exception("Could not register autostart")

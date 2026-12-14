@@ -16,14 +16,19 @@ def main() -> int:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.StreamHandler(), logging.FileHandler(cfg / "child-time-keeper.log")])
+        handlers=[
+            logging.StreamHandler(),
+            logging.FileHandler(cfg / "child-time-keeper.log"),
+        ],
+    )
 
     from filelock import FileLock, Timeout
+
     lock = FileLock(cfg / ".instance.lock")
     try:
         lock.acquire(timeout=0)
     except Timeout:
-        logging.warning("Child Time Keeper is already running.")
+        logging.getLogger(__name__).warning("Child Time Keeper is already running.")
         return 0
 
     # Kivy must be configured before the window is created.
@@ -35,12 +40,14 @@ def main() -> int:
     # end the process normally; closing the window is still refused.
     os.environ.setdefault("SDL_NO_SIGNAL_HANDLERS", "1")
     from kivy.config import Config
+
     Config.set("kivy", "exit_on_escape", "0")
     Config.set("kivy", "desktop", "1")
     Config.set("input", "mouse", "mouse,multitouch_on_demand")
     Config.set("graphics", "resizable", "1")
 
     from .app import TimeKeeperApp
+
     TimeKeeperApp(load_settings()).run()
     return 0
 

@@ -23,7 +23,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repo", required=True, help="Flatpak OSTree repository directory")
     ap.add_argument("--version", default="", help="released version, e.g. 0.1.0")
-    ap.add_argument("--gpg-public-key", help="binary public key the repo is signed with")
+    ap.add_argument(
+        "--gpg-public-key", help="binary public key the repo is signed with"
+    )
     args = ap.parse_args()
 
     if GENERATED.exists():
@@ -33,7 +35,9 @@ def main() -> None:
 
     release = {"version": args.version.removeprefix("v")}
     if args.gpg_public_key:
-        release["gpg_key"] = base64.b64encode(Path(args.gpg_public_key).read_bytes()).decode()
+        release["gpg_key"] = base64.b64encode(
+            Path(args.gpg_public_key).read_bytes()
+        ).decode()
     (GENERATED / "data" / "release.json").write_text(json.dumps(release, indent=2))
     print(f"Prepared {GENERATED} (signed: {'gpg_key' in release})")
 

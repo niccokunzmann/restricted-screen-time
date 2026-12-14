@@ -15,8 +15,14 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import platformdirs
-from pydantic import (BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter,
-                      model_validator)
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    model_validator,
+)
 from pydantic import ValidationError as PydanticValidationError
 
 APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
@@ -54,12 +60,26 @@ GraceSeconds = _int("grace_seconds", "Lock after (seconds)")
 TimerSeconds = _int("timer_seconds", "Show timer for (seconds)")
 PauseMinutes = _int("pause_minutes", "Pause (minutes)")
 VoiceMinutes = _int("voice_minutes_before", "Minutes before lock")
-Name = Annotated[str, StringConstraints(
-    strip_whitespace=True, min_length=1, max_length=NAME_MAX,
-    pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._-]*$"), Field(title="Session name")]
-LaptopName = Annotated[str, StringConstraints(
-    strip_whitespace=True, min_length=1, max_length=LAPTOP_NAME_MAX,
-    pattern=r"^[A-Za-z0-9._-]+(@[A-Za-z0-9._-]+)?$"), Field(title="Laptop name")]
+Name = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=NAME_MAX,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._-]*$",
+    ),
+    Field(title="Session name"),
+]
+LaptopName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=LAPTOP_NAME_MAX,
+        pattern=r"^[A-Za-z0-9._-]+(@[A-Za-z0-9._-]+)?$",
+    ),
+    Field(title="Laptop name"),
+]
 Secret = Annotated[str, StringConstraints(pattern=r"^[A-Z2-7]{16,64}$")]
 
 
@@ -124,6 +144,7 @@ class _Model(BaseModel):
 
 class Session(_Model):
     """A registered authenticator pair: one unlock code and one settings code."""
+
     name: Name
     minutes: UnlockMinutes
     unlock_secret: Secret
@@ -157,14 +178,15 @@ class VoiceMessage(_Model):
 
 class Settings(_Model):
     laptop_name: LaptopName = Field(default_factory=default_laptop_name)
-    default_unlock_minutes: Annotated[UnlockMinutes, Field(
-        title="Default unlock time (minutes)")] = 60
+    default_unlock_minutes: Annotated[
+        UnlockMinutes, Field(title="Default unlock time (minutes)")
+    ] = 60
     maximize_foreground: bool = True
     block_action: BlockAction = "lock"
-    grace_seconds: GraceSeconds = 60          # "lock screen after X seconds"
-    timer_seconds: TimerSeconds = 20          # "show timer for the last X seconds"
+    grace_seconds: GraceSeconds = 60  # "lock screen after X seconds"
+    timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     paused: bool = False
-    pause_until: float = 0.0                  # 0 = paused until switched off
+    pause_until: float = 0.0  # 0 = paused until switched off
     sessions: list[Session] = Field(default_factory=list)
     voice_messages: list[VoiceMessage] = Field(default_factory=list)
 
@@ -173,15 +195,17 @@ class Settings(_Model):
         if self.timer_seconds > self.grace_seconds:
             raise ValueError("'Show timer for' must not be longer than 'Lock after'")
         if self.block_action == "none" and not self.maximize_foreground:
-            raise ValueError("choose at least one blocking measure: maximize the app "
-                             "or lock / standby / shut down")
+            raise ValueError(
+                "choose at least one blocking measure: maximize the app "
+                "or lock / standby / shut down"
+            )
         names = [s.name.lower() for s in self.sessions]
         if len(names) != len(set(names)):
             raise ValueError("session names must be unique")
         return self
 
     @classmethod
-    def parse(cls, data: dict) -> "Settings":
+    def parse(cls, data: dict) -> Settings:
         """Validate, raising a user-facing ValidationError."""
         try:
             return cls.model_validate(data)

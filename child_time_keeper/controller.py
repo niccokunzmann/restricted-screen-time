@@ -9,20 +9,24 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Callable, Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from . import totp
-from .config import Session, Settings, VoiceMessage
 
-SETUP = "setup"          # no authenticator registered yet
-BLOCKING = "blocking"    # time is up; waiting for an unlock code
-UNLOCKED = "unlocked"    # counting down the allowed time
-PAUSED = "paused"        # parent paused the behaviour in the settings
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
-MAX_TICK = 2.0           # seconds; larger gaps (suspend) are ignored
-MAX_FAILURES = 5         # wrong codes in a row before a cool-down
+    from .config import Session, Settings, VoiceMessage
+
+SETUP = "setup"  # no authenticator registered yet
+BLOCKING = "blocking"  # time is up; waiting for an unlock code
+UNLOCKED = "unlocked"  # counting down the allowed time
+PAUSED = "paused"  # parent paused the behaviour in the settings
+
+MAX_TICK = 2.0  # seconds; larger gaps (suspend) are ignored
+MAX_FAILURES = 5  # wrong codes in a row before a cool-down
 COOLDOWN_SECONDS = 30
-RESUME_WINDOW = 600      # restore an unlocked session after a restart within 10 min
+RESUME_WINDOW = 600  # restore an unlocked session after a restart within 10 min
 SETTINGS_IDLE_TIMEOUT = 600
 
 
@@ -35,7 +39,7 @@ class Listener(Protocol):
 
 @dataclass
 class CodeResult:
-    kind: str                       # "unlock" | "settings" | "invalid" | "cooldown" | "format"
+    kind: str  # "unlock" | "settings" | "invalid" | "cooldown" | "format"
     session: Session | None = None
     wait_seconds: int = 0
 
@@ -45,18 +49,22 @@ class CodeResult:
 
 
 class Controller:
-    def __init__(self, settings: Settings, listener: Listener,
-                 save: Callable[[Settings], None],
-                 save_state: Callable[[dict], None] = lambda _s: None,
-                 clock: Callable[[], float] = time.time):
+    def __init__(
+        self,
+        settings: Settings,
+        listener: Listener,
+        save: Callable[[Settings], None],
+        save_state: Callable[[dict], None] = lambda _s: None,
+        clock: Callable[[], float] = time.time,
+    ):
         self.settings = settings
         self.listener = listener
         self._save = save
         self._save_state = save_state
         self.clock = clock
         self.state = SETUP
-        self.remaining = 0.0          # unlocked seconds left
-        self.grace_left = 0.0         # seconds until the block action fires
+        self.remaining = 0.0  # unlocked seconds left
+        self.grace_left = 0.0  # seconds until the block action fires
         self.active_session: Session | None = None
         self.failures = 0
         self.cooldown_left = 0.0
@@ -72,11 +80,17 @@ class Controller:
         saved_state = saved_state or {}
         age = self.clock() - float(saved_state.get("saved_at", 0))
         remaining = float(saved_state.get("remaining", 0))
-        if saved_state.get("state") == UNLOCKED and 0 <= age <= RESUME_WINDOW and remaining > 0:
+        if (
+            saved_state.get("state") == UNLOCKED
+            and 0 <= age <= RESUME_WINDOW
+            and remaining > 0
+        ):
             # Short restart (crash, quick reboot): keep the time that was left.
             self.remaining = remaining
             self.active_session = self._session_by_id(saved_state.get("session"))
-            self._set_state(PAUSED if self.settings.is_paused(self.clock()) else UNLOCKED)
+            self._set_state(
+                PAUSED if self.settings.is_paused(self.clock()) else UNLOCKED
+            )
         elif self.settings.is_paused(self.clock()):
             self._set_state(PAUSED)
         else:
@@ -94,12 +108,14 @@ class Controller:
             self.listener.on_state_changed(state)
 
     def _persist_state(self) -> None:
-        self._save_state({
-            "state": self.state,
-            "remaining": round(self.remaining, 1),
-            "session": self.active_session.id if self.active_session else None,
-            "saved_at": self.clock(),
-        })
+        self._save_state(
+            {
+                "state": self.state,
+                "remaining": round(self.remaining, 1),
+                "session": self.active_session.id if self.active_session else None,
+                "saved_at": self.clock(),
+            }
+        )
 
     def _begin_block(self) -> None:
         self.remaining = 0.0
@@ -112,8 +128,11 @@ class Controller:
 
     @property
     def timer_visible(self) -> bool:
-        return (self.state == BLOCKING and not self.settings_open
-                and self.grace_left <= self.settings.timer_seconds)
+        return (
+            self.state == BLOCKING
+            and not self.settings_open
+            and self.grace_left <= self.settings.timer_seconds
+        )
 
     # ------------------------------------------------------------ ticking
     def tick(self, dt: float) -> None:
@@ -183,8 +202,12 @@ class Controller:
             return CodeResult("cooldown", wait_seconds=int(self.cooldown_left) + 1)
         now = self.clock()
         for session in self.settings.sessions:
-            step = totp.verify(session.settings_secret, code, now=now,
-                               last_step=session.last_settings_step)
+            step = totp.verify(
+                session.settings_secret,
+                code,
+                now=now,
+                last_step=session.last_settings_step,
+            )
             if step is not None:
                 session.last_settings_step = step
                 self._save(self.settings)
@@ -192,8 +215,9 @@ class Controller:
                 self.open_settings()
                 return CodeResult("settings", session=session)
         for session in self.settings.sessions:
-            step = totp.verify(session.unlock_secret, code, now=now,
-                               last_step=session.last_unlock_step)
+            step = totp.verify(
+                session.unlock_secret, code, now=now, last_step=session.last_unlock_step
+            )
             if step is not None:
                 session.last_unlock_step = step
                 self._save(self.settings)
@@ -210,7 +234,9 @@ class Controller:
         """Grant the session's time. Entering a code while unlocked never
         shortens the remaining time."""
         seconds = float(session.minutes * 60)
-        self.remaining = max(self.remaining, seconds) if self.state == UNLOCKED else seconds
+        self.remaining = (
+            max(self.remaining, seconds) if self.state == UNLOCKED else seconds
+        )
         self.active_session = session
         self._state_save_timer = 0.0
         if self.settings.is_paused(self.clock()):

@@ -7,15 +7,18 @@ PYTHON_VER := 3.13
 UV         ?= uv
 HUGO       ?= hugo
 
-.PHONY: help sync run run-dry test flatpak-deps flatpak flatpak-bundle flatpak-run \
+.PHONY: help sync dev run run-dry test lint format flatpak-deps flatpak flatpak-bundle flatpak-run \
         site site-serve gpg-key install uninstall clean
 
 help:
 	@echo "Development (uses uv):"
 	@echo "  make sync           create .venv with all dependencies"
+	@echo "  make dev            sync and install the pre-commit hooks (once per clone)"
 	@echo "  make run            run the app (performs REAL lock/standby/shutdown)"
 	@echo "  make run-dry        run with a throw-away config; actions are only logged"
 	@echo "  make test           run the unit tests"
+	@echo "  make lint           run all pre-commit hooks (ruff check + format) on all files"
+	@echo "  make format         format the code and apply safe ruff fixes"
 	@echo "Flatpak:"
 	@echo "  make flatpak-deps   regenerate packaging/flatpak/python3-deps.json from uv.lock"
 	@echo "  make flatpak        build and install the Flatpak for the current user"
@@ -30,6 +33,10 @@ help:
 sync:
 	$(UV) sync
 
+dev: sync
+	uv run pre-commit install
+	uv run pre-commit run --hook-stage manual prepare-ai-repository || true
+
 run: sync
 	$(UV) run child-time-keeper
 
@@ -41,6 +48,13 @@ test:
 	$(UV) run pytest -q
 
 # ------------------------------------------------------------------ Flatpak
+
+lint:
+	uv run pre-commit run --all-files
+
+format:
+	uv run ruff check --fix .
+	uv run ruff format .
 
 flatpak-deps:
 	$(UV) lock

@@ -21,6 +21,7 @@ MUTED = (0.70, 0.72, 0.78, 1)
 
 class DigitInput(TextInput):
     """Accepts only digits, at most ``max_len`` of them."""
+
     max_len = NumericProperty(6)
 
     def __init__(self, **kw):
@@ -35,11 +36,15 @@ class DigitInput(TextInput):
     def insert_text(self, substring, from_undo=False):
         digits = "".join(ch for ch in substring if ch.isdigit())
         room = int(self.max_len) - len(self.text) + len(self.selection_text)
-        return super().insert_text(digits[:max(0, room)], from_undo=from_undo)
+        return super().insert_text(digits[: max(0, room)], from_undo=from_undo)
 
 
 class PatternInput(TextInput):
-    """Accepts only characters matching ``allowed`` (regex char class), up to ``max_len``."""
+    """Accept only characters matching ``allowed`` (a regex character class).
+
+    At most ``max_len`` characters are kept.
+    """
+
     allowed = StringProperty(r"[A-Za-z0-9 ._-]")
     max_len = NumericProperty(30)
 
@@ -54,7 +59,7 @@ class PatternInput(TextInput):
     def insert_text(self, substring, from_undo=False):
         ok = "".join(ch for ch in substring if re.fullmatch(self.allowed, ch))
         room = int(self.max_len) - len(self.text) + len(self.selection_text)
-        return super().insert_text(ok[:max(0, room)], from_undo=from_undo)
+        return super().insert_text(ok[: max(0, room)], from_undo=from_undo)
 
 
 class Background(BoxLayout):
@@ -72,10 +77,19 @@ class Background(BoxLayout):
         self._rect.pos, self._rect.size = self.pos, self.size
 
 
-def label(text="", size=16, color=(1, 1, 1, 1), bold=False, halign="left",
-          height=None, **kw) -> Label:
-    lbl = Label(text=text, font_size=sp(size), color=color, bold=bold,
-                halign=halign, valign="middle", markup=True, **kw)
+def label(
+    text="", size=16, color=(1, 1, 1, 1), bold=False, halign="left", height=None, **kw
+) -> Label:
+    lbl = Label(
+        text=text,
+        font_size=sp(size),
+        color=color,
+        bold=bold,
+        halign=halign,
+        valign="middle",
+        markup=True,
+        **kw,
+    )
     lbl.bind(width=lambda w, _v: setattr(w, "text_size", (w.width, None)))
     if height is None:
         lbl.size_hint_y = None
@@ -86,8 +100,15 @@ def label(text="", size=16, color=(1, 1, 1, 1), bold=False, halign="left",
 
 
 def button(text, on_press=None, color=ACCENT, width=None, height=44, **kw) -> Button:
-    btn = Button(text=text, background_normal="", background_color=color,
-                 font_size=sp(16), size_hint_y=None, height=dp(height), **kw)
+    btn = Button(
+        text=text,
+        background_normal="",
+        background_color=color,
+        font_size=sp(16),
+        size_hint_y=None,
+        height=dp(height),
+        **kw,
+    )
     if width is not None:
         btn.size_hint_x, btn.width = None, dp(width)
     if on_press:
@@ -96,14 +117,25 @@ def button(text, on_press=None, color=ACCENT, width=None, height=44, **kw) -> Bu
 
 
 def toggle(text, group, state="normal", **kw) -> ToggleButton:
-    tb = ToggleButton(text=text, group=group, state=state, allow_no_selection=False,
-                      font_size=sp(15), size_hint_y=None, height=dp(42), **kw)
-    return tb
+    return ToggleButton(
+        text=text,
+        group=group,
+        state=state,
+        allow_no_selection=False,
+        font_size=sp(15),
+        size_hint_y=None,
+        height=dp(42),
+        **kw,
+    )
 
 
 def row(*widgets, height=46, spacing=10) -> BoxLayout:
-    box = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(height),
-                    spacing=dp(spacing))
+    box = BoxLayout(
+        orientation="horizontal",
+        size_hint_y=None,
+        height=dp(height),
+        spacing=dp(spacing),
+    )
     for w in widgets:
         box.add_widget(w)
     return box

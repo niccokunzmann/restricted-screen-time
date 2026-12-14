@@ -15,6 +15,7 @@ def qr_matrix(data: str) -> list[list[bool]]:
 
 def qr_texture(data: str):
     from kivy.graphics.texture import Texture
+
     matrix = qr_matrix(data)
     size = len(matrix)
     buf = bytearray()
