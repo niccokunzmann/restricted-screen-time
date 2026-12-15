@@ -116,6 +116,30 @@ Start it once from the app menu. It then registers itself in
 `~/.config/autostart` and starts at every login. A Flatpak can't run install
 scripts, so this happens on first start.
 
+### Signing key
+
+The Flatpak repository is signed with this key, which is in this repository
+as [`packaging/flatpak/child-time-keeper.gpg`](packaging/flatpak/child-time-keeper.gpg)
+and on the website:
+
+```
+C04C B052 7231 E7EE 4A4B  B6C8 DBB1 4FB8 A158 FD2E
+```
+
+Flatpak takes the key from the `.flatpakrepo` and `.flatpakref` files; it never
+asks a key server. The release build fails if the repository is signed with any
+other key (`packaging/pages/prepare_site.py`). Show the fingerprint of a
+downloaded key with `gpg --show-keys child-time-keeper.gpg`.
+
+If `flatpak remote-add` reports "Can't check signature: public key not found",
+an earlier remote named `child-time-keeper` without the key exists. Give it the
+key:
+
+```sh
+curl -fsSL https://niccokunzmann.github.io/restricted-screen-time/child-time-keeper.gpg -o /tmp/child-time-keeper.gpg
+flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg child-time-keeper
+```
+
 ### Why Flatpak works for this
 
 | Needs | Flatpak permission |

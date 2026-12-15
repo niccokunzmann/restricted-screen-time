@@ -3,6 +3,8 @@
 
   website/generated/static/repo/      the Flatpak OSTree repository
   website/generated/data/release.json version and (optional) GPG public key
+                                       with its fingerprint
+  website/generated/static/child-time-keeper.gpg  the public key to download
   website/generated/static/version.txt the version, so CI never replaces a
                                        newer site with an older release
 
@@ -14,11 +16,52 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
 
-GENERATED = Path(__file__).resolve().parents[2] / "website" / "generated"
+ROOT = Path(__file__).resolve().parents[2]
+GENERATED = ROOT / "website" / "generated"
+# The key the repository must be signed with; its fingerprint is in the README.
+PUBLISHED_KEY = ROOT / "packaging" / "flatpak" / "child-time-keeper.gpg"
+
+
+def fingerprint(key: bytes) -> str:
+    """OpenPGP v4 fingerprint of the first (primary) key in a binary key file,
+    grouped like gpg shows it: 'C04C B052 ... A158 FD2E'."""
+    tag = key[0]
+    if not tag & 0x80:
+        raise ValueError("not a binary OpenPGP key")
+    if tag & 0x40:  # new packet format
+        packet_type, first = tag & 0x3F, key[1]
+        if first < 192:
+            length, start = first, 2
+        elif first < 224:
+            length, start = ((first - 192) << 8) + key[2] + 192, 3
+        elif first == 255:
+            length, start = int.from_bytes(key[2:6], "big"), 6
+        else:
+            raise ValueError("partial packet length in a key")
+    else:  # old packet format
+        packet_type, size = (tag >> 2) & 0x0F, tag & 0x03
+        n = {0: 1, 1: 2, 2: 4}.get(size)
+        if n is None:
+            raise ValueError("indeterminate packet length in a key")
+        length, start = int.from_bytes(key[1 : 1 + n], "big"), 1 + n
+    if packet_type != 6:
+        raise ValueError("the file does not start with a public key")
+    body = key[start : start + length]
+    if body[0] != 4:
+        raise ValueError(f"OpenPGP key version {body[0]} is not supported")
+    # OpenPGP v4 fingerprints are defined as SHA-1 (RFC 4880, 12.2).
+    digest = hashlib.sha1(  # noqa: S324
+        b"\x99" + len(body).to_bytes(2, "big") + body
+    ).hexdigest()
+    digest = digest.upper()
+    groups = [digest[i : i + 4] for i in range(0, 40, 4)]
+    return " ".join(groups[:5]) + "  " + " ".join(groups[5:])
 
 
 def main() -> None:
@@ -37,9 +80,18 @@ def main() -> None:
 
     release = {"version": args.version.removeprefix("v")}
     if args.gpg_public_key:
-        release["gpg_key"] = base64.b64encode(
-            Path(args.gpg_public_key).read_bytes()
-        ).decode()
+        key = Path(args.gpg_public_key).read_bytes()
+        expected = fingerprint(PUBLISHED_KEY.read_bytes())
+        if fingerprint(key) != expected:
+            sys.exit(
+                f"The repository is signed with {fingerprint(key)}, but the "
+                f"published key is {expected}. If the key really changed, "
+                f"replace {PUBLISHED_KEY.relative_to(ROOT)} and the fingerprint "
+                "in the README."
+            )
+        release["gpg_key"] = base64.b64encode(key).decode()
+        release["gpg_fingerprint"] = expected
+        (GENERATED / "static" / "child-time-keeper.gpg").write_bytes(key)
     (GENERATED / "data" / "release.json").write_text(json.dumps(release, indent=2))
     (GENERATED / "static" / "version.txt").write_text(release["version"] + "\n")
     print(f"Prepared {GENERATED} (signed: {'gpg_key' in release})")

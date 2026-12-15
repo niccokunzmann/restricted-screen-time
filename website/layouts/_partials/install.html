@@ -8,6 +8,15 @@
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
 <p>Or install with one command:</p>
 <pre><code>flatpak install --user {{ $ref }}</code></pre>
+{{- $key := "child-time-keeper.gpg" | absURL }}
+<p>The repository is signed with the key
+  <a href="{{ $key }}">child-time-keeper.gpg</a>, fingerprint
+  <code>{{ hugo.Data.release.gpg_fingerprint }}</code>. The same fingerprint is in
+  the <a href="{{ site.Params.source }}#signing-key">README on GitHub</a>.</p>
+<p>“Can't check signature: public key not found”? An earlier remote of the same
+  name has no key. Give it the key, then install again:</p>
+<pre><code>curl -fsSL {{ $key }} -o /tmp/child-time-keeper.gpg
+flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg {{ $remote }}</code></pre>
 {{- else -}}
 <p class="warn">This repository is not GPG signed, so it is added with <code>--no-gpg-verify</code>.</p>
 <pre><code>flatpak remote-add --user --if-not-exists flathub {{ site.Params.flathubRepo }}
