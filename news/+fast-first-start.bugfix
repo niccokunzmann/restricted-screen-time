@@ -1,1 +1,0 @@
-The first start and updates of the settings no longer wait for a network name lookup, which took about 30 seconds per step on computers without a working network.

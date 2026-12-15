@@ -7,6 +7,20 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.31](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.31) (2026-12-15)
+
+### New features
+
+- Gallery: every step has its own link, and earlier versions have their own pages, so their pictures load only when someone opens them.
+- The app is in English, German, French and Spanish. It follows the system's language; Settings → Language chooses another one. Buttons grow when a translation is longer.
+- The website is in English, German, French and Spanish. It follows the browser's language on the first visit; a globe menu switches the language.
+- macOS downloads: disk images for Apple silicon and Intel Macs. They are built after the website is published and added to the release about half an hour later.
+
+### Bug fixes
+
+- The first start and updates of the settings no longer wait for a network name lookup, which took about 30 seconds per step on computers without a working network.
+
+
 ## [0.1.30](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.30) (2026-12-15)
 
 ### Documentation
