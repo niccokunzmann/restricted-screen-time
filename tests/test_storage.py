@@ -42,7 +42,11 @@ def sample_settings():
 
 
 def test_migrations_apply_once(db):
-    assert storage.migrate(db) == ["0001_initial", "0002_single_settings_code"]
+    assert storage.migrate(db) == [
+        "0001_initial",
+        "0002_single_settings_code",
+        "0003_appearance",
+    ]
     assert storage.migrate(db) == []
     if sys.platform != "win32":
         assert oct(db.stat().st_mode & 0o777) == "0o600"
@@ -266,3 +270,11 @@ def test_earlier_version_never_set_up(db):
     (db.parent / "config.json").write_text('{"grace_seconds": 90}', encoding="utf-8")
     with pytest.raises(ValidationError, match="never set up"):
         storage.read_legacy(storage.legacy_file(db))
+
+
+def test_appearance_is_kept(db):
+    settings = storage.load_settings(db)
+    assert settings.appearance == "system"
+    settings.appearance = "light"
+    storage.save_settings(settings, db)
+    assert storage.load_settings(db).appearance == "light"

@@ -15,13 +15,11 @@ from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
-from kivy.uix.checkbox import CheckBox
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.image import Image
 from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 from kivy.uix.scrollview import ScrollView
-from kivy.uix.spinner import Spinner
 
 from . import (
     __version__,
@@ -30,6 +28,7 @@ from . import (
     diagnostics,
     focus,
     system_actions,
+    theme,
     totp,
     transfer,
     tray,
@@ -79,9 +78,12 @@ from .widgets import (
     DigitInput,
     PatternInput,
     button,
+    checkbox,
     label,
     password_input,
     row,
+    spinner,
+    text_color,
     toggle,
 )
 
@@ -146,7 +148,7 @@ class ImportForm:
                 MUTED,
             )
         )
-        self.files = Spinner(size_hint_y=None, height=dp(44))
+        self.files = spinner(size_hint_y=None, height=dp(44))
         g.add_widget(
             row(self.files, button("Look again", self.refresh, color=MUTED, width=150))
         )
@@ -552,7 +554,7 @@ class PowerMenu(BoxLayout):
             **kw,
         )
         with self.canvas.before:
-            Color(0.16, 0.17, 0.22, 1)
+            Color(*theme.current.surface)
             self._rect = RoundedRectangle(radius=[dp(10)])
         self.bind(pos=self._sync, size=self._sync)
         self.buttons = {}
@@ -564,7 +566,9 @@ class PowerMenu(BoxLayout):
                 height=dp(56),
             )
             inner = BoxLayout(spacing=dp(14), padding=(dp(12), dp(10)))
-            inner.add_widget(Icon(kind=action, size_hint_x=None, width=dp(30)))
+            inner.add_widget(
+                Icon(kind=action, color=theme.text(), size_hint_x=None, width=dp(30))
+            )
             inner.add_widget(label(text, 18, height=36, pos_hint={"center_y": 0.5}))
             btn.add_widget(inner)
             btn.bind(
@@ -583,7 +587,7 @@ class BlockScreen(Screen):
     def __init__(self, app: TimeKeeperApp, **kw):
         super().__init__(name="block", **kw)
         self.app = app
-        self.bg = Background(rgba=(0.06, 0.07, 0.10, 1))
+        self.bg = Background(rgba=theme.current.block_background)
         self.layer = FloatLayout()
         anchor = AnchorLayout(anchor_x="center", anchor_y="center")
         box = BoxLayout(
@@ -622,12 +626,12 @@ class BlockScreen(Screen):
         # Power button at the bottom left; it opens the power menu.
         self.power_btn = Button(
             background_normal="",
-            background_color=(0.16, 0.17, 0.22, 1),
+            background_color=theme.current.surface,
             size_hint=(None, None),
             size=(dp(56), dp(56)),
             pos_hint={"x": 0.02, "y": 0.03},
         )
-        self.power_icon = Icon(kind="power")
+        self.power_icon = Icon(kind="power", color=theme.text())
         self.power_btn.add_widget(self.power_icon)
         self.power_btn.bind(pos=self._place_power_icon, size=self._place_power_icon)
         self.power_btn.bind(on_release=lambda *_: self.toggle_menu())
@@ -728,11 +732,11 @@ class BlockScreen(Screen):
             self.timer.text = f"{seconds}"
             unit = "second" if seconds == 1 else "seconds"
             self.timer_action.text = f"{unit} until {BLOCK_ACTION_NOUNS[action]}"
-            self.bg.set_color((0.20, 0.05, 0.07, 1))
+            self.bg.set_color(theme.current.alarm_background)
         else:
             self.timer.text = ""
             self.timer_action.text = ""
-            self.bg.set_color((0.06, 0.07, 0.10, 1))
+            self.bg.set_color(theme.current.block_background)
 
 
 class StatusScreen(Screen):
@@ -808,8 +812,16 @@ class SettingsScreen(Screen):
         self.voice_minutes = "5"
         root = Background()
         self.grid = form_grid()
-        root.add_widget(scrolling(self.grid))
+        self.scroll = scrolling(self.grid)
+        root.add_widget(self.scroll)
         self.add_widget(root)
+
+    def scroll_y(self) -> float:
+        return self.scroll.scroll_y
+
+    def set_scroll_y(self, value: float):
+        # After the new layout is measured.
+        Clock.schedule_once(lambda _dt: setattr(self.scroll, "scroll_y", value), 0.1)
 
     def on_pre_enter(self, *_):
         self.build()
@@ -877,9 +889,21 @@ class SettingsScreen(Screen):
         self.default_min_in = DigitInput(text=str(s.default_unlock_minutes), max_len=4)
         g.add_widget(self.default_min_in)
 
+        g.add_widget(label("Colours", 15))
+        colours = GridLayout(cols=3, spacing=dp(6), size_hint_y=None, height=dp(42))
+        for appearance in theme.APPEARANCES:
+            tb = toggle(
+                theme.APPEARANCE_LABELS[appearance],
+                "appearance",
+                "down" if s.appearance == appearance else "normal",
+            )
+            tb.bind(on_release=lambda _b, a=appearance: self.app.set_appearance(a))
+            colours.add_widget(tb)
+        g.add_widget(colours)
+
         # --- blocking
         g.add_widget(label("When the time is up", 20, ACCENT, bold=True))
-        self.maximize_cb = CheckBox(
+        self.maximize_cb = checkbox(
             active=s.maximize_foreground, size_hint_x=None, width=dp(40)
         )
         g.add_widget(
@@ -920,7 +944,7 @@ class SettingsScreen(Screen):
 
         # --- pause
         g.add_widget(label("Pause", 20, ACCENT, bold=True))
-        self.pause_cb = CheckBox(active=s.is_paused(), size_hint_x=None, width=dp(40))
+        self.pause_cb = checkbox(active=s.is_paused(), size_hint_x=None, width=dp(40))
         g.add_widget(
             row(
                 self.pause_cb,
@@ -1202,7 +1226,7 @@ class SettingsScreen(Screen):
         try:
             old = read_legacy(legacy)
         except ValidationError as exc:
-            self.undo_status.color, self.undo_status.text = DANGER, str(exc)
+            self.undo_status.color, self.undo_status.text = text_color(DANGER), str(exc)
             return
         self.app.undo.push("restoring the earlier settings", s)
         for field in Settings.model_fields:
@@ -1211,7 +1235,10 @@ class SettingsScreen(Screen):
         legacy_done(legacy)
         self.app.ctrl.settings_saved()
         self.build()
-        self.undo_status.color, self.undo_status.text = OK, "Earlier settings restored."
+        self.undo_status.color, self.undo_status.text = (
+            text_color(OK),
+            "Earlier settings restored.",
+        )
 
     def _keep_current(self):
         legacy = legacy_file()
@@ -1263,7 +1290,7 @@ class SettingsScreen(Screen):
             }
             new = Settings.parse({**s.model_dump(), **form})
         except ValidationError as exc:
-            self.error.color = DANGER
+            self.error.color = text_color(DANGER)
             self.error.text = str(exc)
             return
         if any(getattr(new, key) != getattr(s, key) for key in form):
@@ -1274,7 +1301,7 @@ class SettingsScreen(Screen):
         save_settings(s)
         self.app.ctrl.settings_saved()
         self.build()
-        self.error.color = OK
+        self.error.color = text_color(OK)
         self.error.text = "Saved."
 
     def _check_updates(self):
@@ -1299,25 +1326,28 @@ class SettingsScreen(Screen):
         st = self.export_status
         if problem and not self.export_pw.text and not self.export_pw2.text:
             problem = "Enter a password twice to export."
-        st.color, st.text = MUTED, problem or "Ready to export."
+        st.color, st.text = text_color(MUTED), problem or "Ready to export."
         return problem
 
     def _export(self):
         st = self.export_status
         problem = self._check_export_password()
         if problem:
-            st.color, st.text = DANGER, problem
+            st.color, st.text = text_color(DANGER), problem
             return
         try:
             path = transfer.export_settings(self.app.settings, self.export_pw.text)
         except ValidationError as exc:
-            st.color, st.text = DANGER, str(exc)
+            st.color, st.text = text_color(DANGER), str(exc)
             return
         except OSError as exc:
-            st.color, st.text = DANGER, f"Cannot write the file: {exc.strerror}."
+            st.color, st.text = (
+                text_color(DANGER),
+                f"Cannot write the file: {exc.strerror}.",
+            )
             return
         self.export_pw.text = self.export_pw2.text = ""  # updates the hint...
-        st.color, st.text = OK, f"Saved: {path}"  # ...so this comes after
+        st.color, st.text = text_color(OK), f"Saved: {path}"  # ...so this comes after
         self.import_form.refresh()
 
     def _imported(self, imported: transfer.Imported):
@@ -1333,7 +1363,7 @@ class SettingsScreen(Screen):
         self.app.ctrl.settings_saved()
         self.build()
         n = len(s.sessions)
-        self.import_form.status.color = OK
+        self.import_form.status.color = text_color(OK)
         self.import_form.status.text = (
             f"Imported: {n} session{'s' * (n != 1)}, the settings code and "
             f"{len(s.voice_messages)} voice message(s)."
@@ -1346,7 +1376,7 @@ class SettingsScreen(Screen):
     def _remove_session(self, sess: Session):
         s = self.app.settings
         if len(s.sessions) <= 1:
-            self.error.color = DANGER
+            self.error.color = text_color(DANGER)
             self.error.text = "At least one session is required."
             return
         self.app.undo.push(f"removing the session '{sess.name}'", s)
@@ -1375,12 +1405,15 @@ class SettingsScreen(Screen):
                 try:
                     check(VoiceMinutes, self.voice_min_in.text, "Minutes before")
                 except ValidationError as exc:
-                    self.voice_status.color, self.voice_status.text = DANGER, str(exc)
+                    self.voice_status.color, self.voice_status.text = (
+                        text_color(DANGER),
+                        str(exc),
+                    )
                     return
             try:
                 self.recorder.start()
             except Exception as exc:  # noqa: BLE001
-                self.voice_status.color = DANGER
+                self.voice_status.color = text_color(DANGER)
                 self.voice_status.text = f"Cannot record: {exc}"
                 return
             self.record_btn.text = "Stop"
@@ -1403,7 +1436,10 @@ class SettingsScreen(Screen):
             msg = VoiceMessage(trigger=trigger, file=name, minutes_before=minutes)
         except ValueError as exc:  # also pydantic's ValidationError
             audio.delete(name)
-            self.voice_status.color, self.voice_status.text = DANGER, str(exc)
+            self.voice_status.color, self.voice_status.text = (
+                text_color(DANGER),
+                str(exc),
+            )
             return
         self.app.undo.push("the new voice message", self.app.settings)
         self.app.settings.voice_messages.append(msg)
@@ -1412,7 +1448,7 @@ class SettingsScreen(Screen):
 
     def _rec_tick(self, _dt):
         secs = self.recorder.seconds
-        self.voice_status.color = DANGER
+        self.voice_status.color = text_color(DANGER)
         self.voice_status.text = (
             f"Recording... {secs:.0f} s (max {audio.MAX_SECONDS} s)"
         )
@@ -1452,18 +1488,22 @@ class TimeKeeperApp(App):
     # ---- kivy ----------------------------------------------------------
     def build(self):
         Window.size = WINDOW_SIZE
-        Window.clearcolor = (0.10, 0.11, 0.14, 1)
+        theme.use(self.settings.appearance)
+        Window.clearcolor = theme.current.background
         Window.bind(on_request_close=self._on_request_close)
         Window.bind(focus=self._on_window_focus)
         Window.bind(on_minimize=self._on_minimize)
         self.sm = ScreenManager(transition=NoTransition())
+        self._make_screens()
+        return self.sm
+
+    def _make_screens(self):
         self.register = RegisterScreen(self)
         self.block = BlockScreen(self)
         self.status = StatusScreen(self)
         self.settings_screen = SettingsScreen(self)
         for scr in (self.register, self.block, self.status, self.settings_screen):
             self.sm.add_widget(scr)
-        return self.sm
 
     def on_start(self):
         self._sync_autostart()
@@ -1526,6 +1566,31 @@ class TimeKeeperApp(App):
             self._update_failures = 0
             Clock.schedule_once(self._automatic_update, UPDATE_AGAIN_SECONDS)
         self.settings_screen.show_update_state()
+
+    # ---- colours ---------------------------------------------------------
+    def set_appearance(self, appearance: str):
+        """Light, dark or like the system: saved at once and shown at once."""
+        if appearance == self.settings.appearance:
+            return
+        self.settings.appearance = appearance
+        save_settings(self.settings)
+        self.apply_theme()
+
+    def apply_theme(self):
+        """Use the colours of the setting: the screens are made again."""
+        theme.use(self.settings.appearance)
+        Window.clearcolor = theme.current.background
+        current = self.sm.current
+        settings_scroll = self.settings_screen.scroll_y()
+        self.sm.clear_widgets()
+        self._make_screens()
+        if self.ctrl.settings_open:
+            self.settings_screen.build()
+            self.sm.current = "settings"
+            self.settings_screen.set_scroll_y(settings_scroll)
+        else:
+            self.sm.current = current
+            self.show_state()
 
     def safe_to_restart(self) -> bool:
         """True unless a parent is setting up the app or using the settings:

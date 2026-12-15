@@ -38,6 +38,7 @@ SETTINGS_COLUMNS = (
     "pause_until",
     "settings_secret",
     "last_settings_step",
+    "appearance",
 )
 SESSION_COLUMNS = ("id", "name", "minutes", "unlock_secret", "last_unlock_step")
 VOICE_COLUMNS = ("id", "trigger", "file", "minutes_before")

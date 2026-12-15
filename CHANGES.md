@@ -7,6 +7,17 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.23](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.23) (2026-12-15)
+
+### New features
+
+- Light and dark colours: Settings → General → Colours: like the system (the default), light or dark. The change shows at once.
+
+### Bug fixes
+
+- Higher contrast of all text and buttons: every colour pair reaches at least 4.5:1 (WCAG AA) in both colour themes, checked by a test. Chosen buttons are dark blue instead of light blue, and check boxes are clearly visible on the light background.
+
+
 ## [0.1.22](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.22) (2026-12-15)
 
 ### New features

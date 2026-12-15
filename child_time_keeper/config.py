@@ -31,6 +31,7 @@ WEBSITE = "https://niccokunzmann.github.io/restricted-screen-time/"
 ISSUES = "https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose"
 
 BlockAction = Literal["lock", "suspend", "logout", "restart", "shutdown", "none"]
+Appearance = Literal["system", "light", "dark"]
 BLOCK_ACTIONS: tuple[str, ...] = (
     "lock",
     "suspend",
@@ -198,6 +199,7 @@ class Settings(_Model):
     block_action: BlockAction = "none"  # overlay only
     grace_seconds: GraceSeconds = 60  # "lock screen after X seconds"
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
+    appearance: Appearance = "system"  # light or dark colours
     paused: bool = False
     pause_until: float = 0.0  # 0 = paused until switched off
     # One settings code for the computer; created with the first session.
