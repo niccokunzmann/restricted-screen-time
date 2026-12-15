@@ -378,6 +378,24 @@ the programs that block it. The app also notices when the computer really was
 in standby: if an accepted standby does not happen within 20 seconds, it tries
 again.
 
+## Change log
+
+[CHANGES.md](CHANGES.md) lists the changes of every version; the website shows
+it on the [Changes](https://niccokunzmann.github.io/restricted-screen-time/changelog/)
+page. It is made with [towncrier](https://towncrier.readthedocs.io/), like in
+icalendar: do not edit it, add a file to [news/](news/) for each change
+instead. The name is the GitHub issue number or `+` and a short name, then the
+type, for example `news/12.bugfix` or `news/+power-menu.feature`. Types:
+`breaking`, `removal`, `feature`, `bugfix`, `documentation`, `deps`,
+`internal`, `chore`, `security`.
+
+Before a release, after changing the version in
+`child_time_keeper/__init__.py`:
+
+```sh
+uv run towncrier build --version X.Y.Z --yes
+```
+
 ## License
 
 Child Time Keeper is free software under the

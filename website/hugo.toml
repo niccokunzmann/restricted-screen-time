@@ -47,6 +47,13 @@ enableRobotsTXT = false
 [[module.mounts]]
   source = "data"
   target = "data"
+# The change log of the repository is shown on the change log page.
+[[module.mounts]]
+  source = "assets"
+  target = "assets"
+[[module.mounts]]
+  source = "../CHANGES.md"
+  target = "assets/CHANGES.md"
 [[module.mounts]]
   source = "generated/data"
   target = "data"

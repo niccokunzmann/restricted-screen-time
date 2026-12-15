@@ -28,6 +28,7 @@ dev = [
     "pytest>=8",
     "pytest-xdist>=3.9.0",
     "ruff==0.17.7", # also update .pre-commit-config.yaml
+    "towncrier>=25.8.0",
 ]
 build = [
     "pyinstaller>=6.11",
@@ -121,3 +122,58 @@ extend-safe-fixes = [
     "INP001",  # standalone script, not a package
     "T201",    # print
 ]
+
+# Change log: add a file to news/ for every change, for example
+# news/+power-menu.feature or news/12.bugfix (12 = GitHub issue). Before a
+# release, `towncrier build --version X.Y.Z --yes` moves them into CHANGES.md.
+[tool.towncrier]
+directory = "news/"
+filename = "CHANGES.md"
+issue_format = "[#{issue}](https://github.com/niccokunzmann/restricted-screen-time/issues/{issue})"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## [{version}](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v{version}) ({project_date})"
+
+[[tool.towncrier.type]]
+directory = "breaking"
+name = "Breaking changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removal"
+name = "Removals and deprecations"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "feature"
+name = "New features"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "bugfix"
+name = "Bug fixes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "documentation"
+name = "Documentation"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deps"
+name = "Dependency changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "internal"
+name = "Internal changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "chore"
+name = "Other tasks"
+showcontent = false
+
+[[tool.towncrier.type]]
+directory = "security"
+name = "Security fixes"
+showcontent = true

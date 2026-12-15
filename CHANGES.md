@@ -1,0 +1,204 @@
+# Change log
+
+<!--
+Do *NOT* add new change log entries to this file.
+Instead, create a file in the news/ directory, see the README.
+-->
+
+<!-- towncrier release notes start -->
+
+## [0.1.20](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.20) (2026-12-15)
+
+### Documentation
+
+- A change log for every version, in `CHANGES.md` and on the website's Changes page, made with towncrier. Each version links to its GitHub release.
+
+
+## [0.1.19](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.19) (2026-12-15)
+
+### New features
+
+- Every action (lock, standby, log out, restart, shut down) has a list of ways that are tried in order: systemd-logind, the desktop's session or power manager (GNOME, KDE Plasma, Xfce), and then `systemctl` or `loginctl` on the computer itself. New ways for other systems are one line each.
+- When an action fails, the lock screen shows why below the countdown, including the programs that block standby.
+- Automatic updates wait for an internet connection that is not mobile data, try again after a failed update, and look for a new version every 6 hours.
+
+### Bug fixes
+
+- Standby on Ubuntu: when AppArmor refuses the standby request from the Flatpak sandbox ("Failed to query AppArmor policy"), the app uses `systemctl suspend` on the computer itself.
+
+### Security fixes
+
+- New Flatpak permissions: `org.freedesktop.Flatpak` (run `systemctl` and `loginctl` outside the sandbox), `org.freedesktop.PowerManagement` and `--share=network` (only for the network monitor). Run `flatpak update` once by hand: the app can't update itself to a version with more permissions.
+
+
+## [0.1.18](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.18) (2026-12-15)
+
+### Bug fixes
+
+- The lock screen takes the keyboard focus, so a typed code no longer goes into the program used before. It asks the window manager on start, whenever the window changes, and every second while the lock screen lacks the keyboard.
+
+
+## [0.1.17](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.17) (2026-12-15)
+
+### New features
+
+- Settings → Report a problem: save a debug report to Downloads, open a new GitHub issue, or visit the website. The report contains the log and what the app knows about the computer, but no authenticator keys.
+- `flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report` prints the debug report.
+- The app notices when the computer really was in standby. If an accepted standby does not happen within 20 seconds, it tries again. After waking up, the countdown starts again from the beginning.
+
+### Documentation
+
+- GitHub issue template that asks for the information needed to find a problem.
+
+### Internal changes
+
+- Every attempt of an action is logged with its exact error, and the programs that block it. The log is kept at most 4 × 1 MB.
+
+
+## [0.1.16](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.16) (2026-12-15)
+
+### Bug fixes
+
+- A failed lock, standby, log out, restart or shutdown is tried again after 10 seconds instead of after the next countdown.
+
+
+## [0.1.15](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.15) (2026-12-15)
+
+### Documentation
+
+- Website: a gallery of the app in its stages, made with `make gallery`.
+- License: AGPL-3.0-or-later.
+
+
+## [0.1.14](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.14) (2026-12-15)
+
+### Bug fixes
+
+- Voice messages: the minutes and the time of playing stay as set after a recording.
+
+
+## [0.1.13](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.13) (2026-12-15)
+
+### New features
+
+- Reset the app from the command line: `flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset`.
+
+
+## [0.1.12](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.12) (2026-12-15)
+
+### New features
+
+- Settings → Reset: delete all settings and start again with the first setup.
+
+### Documentation
+
+- The rescue page explains how to reset the app. Uninstalling the Flatpak keeps the settings.
+
+
+## [0.1.11](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.11) (2026-12-15)
+
+### Documentation
+
+- Website: an Install button that downloads the `.flatpakref` for the software center, like on Flathub.
+
+
+## [0.1.10](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.10) (2026-12-15)
+
+### Documentation
+
+- Website: the Flatpak section starts with a link to the official Flatpak setup guide.
+
+
+## [0.1.9](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.9) (2026-12-15)
+
+### Documentation
+
+- How to fix "public key not found" when an older remote without the key exists.
+
+### Security fixes
+
+- The signing key of the Flatpak repository is published with its fingerprint, on the website and in the README. The release fails if the repository is ever signed with another key.
+
+
+## [0.1.8](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.8) (2026-12-15)
+
+### New features
+
+- Closing the window while the settings are open closes the settings and minimizes the window (or shows the lock screen if the time is up).
+
+
+## [0.1.7](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.7) (2026-12-15)
+
+### Documentation
+
+- Website: the install commands with `flatpak remote-add` come first.
+
+### Internal changes
+
+- The website deploy waits until GitHub lists the upload.
+
+
+## [0.1.6](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.6) (2026-12-15)
+
+### Documentation
+
+- Website: a rescue page for when the computer can't be unlocked.
+
+
+## [0.1.5](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.5) (2026-12-15)
+
+### Bug fixes
+
+- An update never restarts the app during the first setup or while the settings are open.
+
+
+## [0.1.4](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.4) (2026-12-15)
+
+### New features
+
+- Power menu at the bottom left of the lock screen: shut down, standby, restart, lock, log out.
+- Below the countdown the lock screen says what happens, for example "seconds until standby".
+- Log out and restart can be chosen as the action when the time is up.
+
+
+## [0.1.3](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.3) (2026-12-15)
+
+### New features
+
+- Each wrong code makes the next try wait half a second. There is no counter and no limit of tries.
+
+
+## [0.1.2](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.2) (2026-12-15)
+
+### New features
+
+- A code keeps working for 3 minutes after the phone shows the next one.
+
+### Internal changes
+
+- A late release never replaces a newer website.
+
+### Security fixes
+
+- Exporting the settings needs a password of at least 8 characters.
+
+
+## [0.1.1](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.1) (2026-12-14)
+
+### New features
+
+- Back and Undo for every choice in the setup and the settings, until the settings are closed.
+
+### Bug fixes
+
+- An update keeps the settings: the settings of the first version are taken over, and a computer that was set up again offers to restore them.
+
+
+## [0.1.0](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.0) (2026-12-14)
+
+### New features
+
+- First release: the computer is blocked when the screen time is over, and a parent unlocks it with a code from an authenticator app.
+- Sessions with their own minutes and codes, one settings code, voice messages, and lock, standby or shutdown when the time is up.
+- The first start offers to import the settings from another computer; settings can be exported with a password.
+- Flatpak for Linux from a signed repository on the website, which updates itself; a Windows program.
