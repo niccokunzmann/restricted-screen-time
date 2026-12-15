@@ -352,6 +352,19 @@ with `--delete-data` (see the rescue page).
   (codes are accepted for 3 minutes after they changed, 30 s before).
 * The UI is English only for now.
 
+## Report a problem
+
+In the settings, **Report a problem → Save debug report** saves a text file in
+Downloads with the app's log and what the app knows about this computer (no
+authenticator keys). Without the app window:
+`flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report`.
+Attach it to a [new issue](https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose).
+
+When a standby, shutdown or restart is refused, the log names the reason and
+the programs that block it. The app also notices when the computer really was
+in standby: if an accepted standby does not happen within 20 seconds, it tries
+again.
+
 ## License
 
 Child Time Keeper is free software under the

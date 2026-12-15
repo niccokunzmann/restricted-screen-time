@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+import webbrowser
 
 from kivy.app import App
 from kivy.clock import Clock, mainthread
@@ -22,12 +23,22 @@ from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.spinner import Spinner
 
-from . import __version__, audio, autostart, system_actions, totp, transfer, updates
+from . import (
+    __version__,
+    audio,
+    autostart,
+    diagnostics,
+    system_actions,
+    totp,
+    transfer,
+    updates,
+)
 from .config import (
     APP_NAME,
     BLOCK_ACTION_LABELS,
     BLOCK_ACTION_NOUNS,
     BLOCK_ACTIONS,
+    ISSUES,
     LAPTOP_NAME_MAX,
     LIMITS,
     NAME_MAX,
@@ -46,6 +57,7 @@ from .config import (
 from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
 from .icons import Icon
 from .qr import qr_texture
+from .sleepwatch import SleepWatch
 from .storage import (
     legacy_done,
     legacy_file,
@@ -73,8 +85,18 @@ from .widgets import (
 
 log = logging.getLogger(__name__)
 
+
+def open_url(url: str) -> None:
+    """Open a web page in the browser without blocking the window."""
+    log.info("Opening %s", url)
+    threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+
+
 WINDOW_SIZE = (1000, 760)
 ACTION_RETRY_SECONDS = 10  # after a failed lock / standby / ...
+# An accepted standby request that did not lead to standby within this time
+# counts as failed (only where standby can be noticed, see sleepwatch.py).
+STANDBY_CHECK_SECONDS = 20
 
 
 def fmt_duration(seconds: float) -> str:
@@ -1058,6 +1080,36 @@ class SettingsScreen(Screen):
             )
         )
 
+        g.add_widget(label("Report a problem", 20, ACCENT, bold=True))
+        g.add_widget(
+            label(
+                "Save the debug report, then attach it to a new issue on GitHub. "
+                "It contains the log and what the app knows about this computer, "
+                "but no authenticator keys.",
+                14,
+                MUTED,
+            )
+        )
+        g.add_widget(
+            row(
+                button("Save debug report", self._save_report, width=220),
+                button(
+                    "Report a problem",
+                    lambda *_: open_url(ISSUES),
+                    color=MUTED,
+                    width=200,
+                ),
+                button(
+                    "Visit website",
+                    lambda *_: open_url(WEBSITE),
+                    color=MUTED,
+                    width=180,
+                ),
+            )
+        )
+        self.report_status = label("", 14, MUTED)
+        g.add_widget(self.report_status)
+
         # Reset: a second click confirms.
         g.add_widget(label("Reset", 20, ACCENT, bold=True))
         self.reset_box = BoxLayout(
@@ -1066,6 +1118,19 @@ class SettingsScreen(Screen):
         self.reset_box.bind(minimum_height=self.reset_box.setter("height"))
         g.add_widget(self.reset_box)
         self._show_reset_button()
+
+    # ------------------------------------------------------------ report
+    def _save_report(self, *_):
+        try:
+            path = diagnostics.save_report(
+                transfer.downloads_dir(), self.app.settings, load_state()
+            )
+        except OSError as exc:
+            log.warning("Could not save the debug report: %s", exc)
+            self.report_status.text = f"Could not save the report: {exc}"
+            return
+        log.info("Debug report saved: %s", path)
+        self.report_status.text = f"Saved: {path}"
 
     # ------------------------------------------------------------ reset
     def _show_reset_button(self):
@@ -1350,6 +1415,10 @@ class TimeKeeperApp(App):
         )
         self._last_mode = None
         self._action_running = False
+        self.sleepwatch = SleepWatch()
+        # monotonic time by which an accepted standby must have happened
+        self._standby_due: float | None = None
+        self._standby_retry = False
         self.updating = False
         self.update_result: updates.Result | None = None
         self.restart_pending = False
@@ -1463,6 +1532,8 @@ class TimeKeeperApp(App):
                 self._action_running = False
                 if not ok:
                     self._action_failed(action, retry)
+                elif action == "suspend":
+                    self._expect_standby(retry)
 
         self._action_running = True
         threading.Thread(target=work, daemon=True).start()
@@ -1480,6 +1551,32 @@ class TimeKeeperApp(App):
         Clock.schedule_once(
             lambda _dt: self._retry_action(action), ACTION_RETRY_SECONDS
         )
+
+    @mainthread
+    def _expect_standby(self, retry: bool):
+        if self.sleepwatch.supported and not system_actions.dry_run():
+            self._standby_retry = retry
+            self._standby_due = time.monotonic() + STANDBY_CHECK_SECONDS
+
+    def _check_standby(self):
+        """Called every tick: notice standby, and standby that did not come."""
+        slept = self.sleepwatch.slept()
+        if slept:
+            log.info("The computer was in standby for %.0f s", slept)
+            self._standby_due = None
+            self.block.message.text = ""
+            if self.ctrl.state == BLOCKING:
+                # After waking up, the child has the whole grace period to get
+                # a code: never straight back to standby.
+                self.ctrl.grace_left = float(self.settings.grace_seconds)
+        elif self._standby_due is not None and time.monotonic() > self._standby_due:
+            self._standby_due = None
+            log.warning(
+                "Standby was accepted, but the computer did not go to standby "
+                "within %s s",
+                STANDBY_CHECK_SECONDS,
+            )
+            self._action_failed("suspend", self._standby_retry)
 
     def _retry_action(self, action):
         ctrl = self.ctrl
@@ -1570,6 +1667,7 @@ class TimeKeeperApp(App):
                 Window.raise_window()
 
     def _tick(self, dt):
+        self._check_standby()
         self.ctrl.tick(dt)
         if self.restart_pending and self.safe_to_restart():
             self.restart_pending = False

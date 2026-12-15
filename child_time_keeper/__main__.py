@@ -24,6 +24,11 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
         help="delete all settings and start again with the first setup",
     )
     ap.add_argument("--yes", action="store_true", help="--reset without asking")
+    ap.add_argument(
+        "--debug-report",
+        action="store_true",
+        help="print a report for finding problems (no secrets) and quit",
+    )
     # Unknown options are ignored, as before there were any (some systems add
     # their own when they start a program).
     args, _unknown = ap.parse_known_args(argv)
@@ -70,8 +75,17 @@ def _reset(lock, yes: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
+    from logging.handlers import RotatingFileHandler
+
     from .config import config_dir
-    from .storage import load_settings
+    from .diagnostics import LOG_FILE
+    from .storage import load_settings, load_state
+
+    if args.debug_report:
+        from .diagnostics import report
+
+        print(report(load_settings(), load_state()))
+        return 0
 
     cfg = config_dir()
     cfg.mkdir(parents=True, exist_ok=True)
@@ -80,7 +94,10 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         handlers=[
             logging.StreamHandler(),
-            logging.FileHandler(cfg / "child-time-keeper.log"),
+            # At most 4 x 1 MB: the debug report shows the end of it.
+            RotatingFileHandler(
+                cfg / LOG_FILE, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+            ),
         ],
     )
 

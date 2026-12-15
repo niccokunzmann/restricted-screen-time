@@ -26,16 +26,43 @@ def dry_run() -> bool:
 
 def _run(cmd: list[str]) -> bool:
     if not shutil.which(cmd[0]):
+        log.info("Not available: %s", cmd[0])
         return False
     try:
         # Fixed commands from this module, resolved on PATH like a shell would.
         result = subprocess.run(cmd, timeout=15, capture_output=True, check=False)  # noqa: S603
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("Failed: %s: %s", " ".join(cmd), exc)
         return False
-    return result.returncode == 0
+    if result.returncode:
+        output = (result.stderr or result.stdout).decode(errors="replace").strip()
+        log.warning("Failed (%s): %s: %s", result.returncode, " ".join(cmd), output)
+        return False
+    log.info("Done: %s", " ".join(cmd))
+    return True
 
 
 # ---------------------------------------------------------------- Linux / D-Bus
+
+
+def dbus_query(
+    bus: str,
+    name: str,
+    path: str,
+    interface: str,
+    method: str,
+    signature: str | None = None,
+    body: tuple = (),
+) -> tuple:
+    """Call a D-Bus method and return the reply's body; raises on failure."""
+    from jeepney import DBusAddress, new_method_call
+    from jeepney.io.blocking import open_dbus_connection
+    from jeepney.wrappers import unwrap_msg
+
+    addr = DBusAddress(path, bus_name=name, interface=interface)
+    msg = new_method_call(addr, method, signature, body)
+    with open_dbus_connection(bus=bus) as conn:
+        return unwrap_msg(conn.send_and_get_reply(msg, timeout=10))
 
 
 def _dbus_call(
@@ -47,21 +74,33 @@ def _dbus_call(
     signature: str | None = None,
     body: tuple = (),
 ) -> bool:
+    where = f"{bus.lower()} bus {name} {interface}.{method}{body!r}"
     try:
-        from jeepney import DBusAddress, new_method_call
-        from jeepney.io.blocking import open_dbus_connection
-        from jeepney.wrappers import unwrap_msg
+        dbus_query(bus, name, path, interface, method, signature, body)
     except ImportError:
+        log.info("D-Bus is not available (jeepney is missing): %s", where)
         return False
-    try:
-        addr = DBusAddress(path, bus_name=name, interface=interface)
-        msg = new_method_call(addr, method, signature, body)
-        with open_dbus_connection(bus=bus) as conn:
-            unwrap_msg(conn.send_and_get_reply(msg, timeout=10))
     except Exception as exc:  # noqa: BLE001 - any D-Bus failure -> try next method
-        log.info("D-Bus %s.%s failed: %s", interface, method, exc)
+        log.warning("Failed: %s: %s: %s", where, type(exc).__name__, exc)
+        if "Inhibitor" in str(exc):
+            _log_inhibitors()
         return False
+    log.info("Done: %s", where)
     return True
+
+
+def _log_inhibitors() -> None:
+    """Name the programs that block standby, shutdown or restart."""
+    try:
+        rows = dbus_query("SYSTEM", *LOGIN1, "ListInhibitors")[0]
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Could not list the inhibitors: %s", exc)
+        return
+    for what, who, why, mode, uid, pid in rows:
+        if mode == "block":
+            log.warning(
+                "Blocked by %r (pid %s, uid %s) for %s: %s", who, pid, uid, what, why
+            )
 
 
 LOGIN1 = (
@@ -280,7 +319,10 @@ def perform(action: str) -> bool:
     if func is None:
         log.error("Action %r is not supported on %s", action, sys.platform)
         return False
+    log.info("Action %r: starting", action)
     ok = func()
-    if not ok:
-        log.error("Action %r failed", action)
+    if ok:
+        log.info("Action %r: accepted by the system", action)
+    else:
+        log.error("Action %r failed: every way to do it was refused", action)
     return ok

@@ -103,3 +103,16 @@ set it up again, or import settings exported earlier from another computer.
 
 Anyone who knows the account's password can do the same. Keep it away from
 the child, or use a password only the parents know.
+
+## Report a problem
+
+1. Open the settings and choose **Report a problem → Save debug report**.
+   The report is saved in your Downloads folder. It contains the app's log
+   and what the app knows about this computer, but no authenticator keys.
+   If the app does not start, create it in a terminal:
+   ```
+   flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report > report.txt
+   ```
+2. Choose **Report a problem** in the settings, or open a
+   [new issue on GitHub](https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose),
+   and attach the report.

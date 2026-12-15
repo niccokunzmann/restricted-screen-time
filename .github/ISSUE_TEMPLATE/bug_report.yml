@@ -1,0 +1,95 @@
+name: Report a problem
+description: Something does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. The debug report below helps most.
+        If the computer is locked and you can't get in, the
+        [Rescue page](https://niccokunzmann.github.io/restricted-screen-time/rescue/)
+        explains how to stop or reset the app.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        The time was up and the countdown said "10 seconds until standby",
+        but the computer did not go into standby.
+    validations:
+      required: true
+
+  - type: input
+    id: when
+    attributes:
+      label: When did it happen?
+      description: Date and time, so the problem can be found in the log.
+      placeholder: 2026-12-15 around 09:46
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in the settings under "Updates".
+      placeholder: 0.1.17
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is the app installed?
+      options:
+        - Flatpak (Linux)
+        - Windows installer
+        - From the source code
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and desktop
+      placeholder: Ubuntu 25.10 with GNOME, Fedora 43 with KDE Plasma, Windows 11, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: report
+    attributes:
+      label: Debug report
+      description: |
+        In the app, open the settings and choose **Report a problem → Save debug report**.
+        The file is saved in your Downloads folder. Drag it into this field.
+
+        If the app does not start, create the report in a terminal instead:
+        `flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report > report.txt`
+
+        The report has no authenticator keys, but it does show the laptop name,
+        the session names and the user name in folder paths.
+        Please look through it before you attach it: issues are public.
+    validations:
+      required: true
+
+  - type: textarea
+    id: system-log
+    attributes:
+      label: System log (only for standby, shutdown, restart or log out problems on Linux)
+      description: |
+        Run these commands shortly after the problem and paste the output.
+        They show which program kept the computer awake and what the system did.
+      placeholder: |
+        systemd-inhibit --list
+        journalctl -b --since "1 hour ago" | grep -iE "suspend|sleep|inhibit|apparmor|logind" | tail -40
+      render: shell
+
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Screenshots, how often it happens, whether it worked before, ...
