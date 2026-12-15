@@ -35,7 +35,9 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
    Below the countdown the screen says what will happen ("10 seconds until
    shutdown"). The power button at the bottom left opens a menu to shut
    down, go to standby, restart, lock or log out right away. The cycle then
-   repeats.
+   repeats. If the action fails (for example because something keeps the
+   computer awake for a moment), the block screen says so and the app tries
+   again after 10 s.
 3. **Unlocked:** the window minimizes and counts down the session's time. Voice
    messages play X minutes before the lock and when the lock becomes active.
 

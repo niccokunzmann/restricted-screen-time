@@ -7,7 +7,7 @@ import threading
 import time
 
 from kivy.app import App
-from kivy.clock import Clock
+from kivy.clock import Clock, mainthread
 from kivy.core.window import Window
 from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
@@ -74,6 +74,7 @@ from .widgets import (
 log = logging.getLogger(__name__)
 
 WINDOW_SIZE = (1000, 760)
+ACTION_RETRY_SECONDS = 10  # after a failed lock / standby / ...
 
 
 def fmt_duration(seconds: float) -> str:
@@ -1445,21 +1446,53 @@ class TimeKeeperApp(App):
             self.show_state()
 
     def on_block_action(self, action):
-        self.run_system_action(action)
+        self.run_system_action(action, retry=True)
 
-    def run_system_action(self, action):
-        """Lock, standby, ... in the background, one at a time."""
+    def run_system_action(self, action, retry: bool = False):
+        """Lock, standby, ... in the background, one at a time. With retry, a
+        failed action is tried again soon instead of after the next countdown
+        (something may hold the computer awake for a moment)."""
         if self._action_running:
             return
 
         def work():
+            ok = False
             try:
-                system_actions.perform(action)
+                ok = system_actions.perform(action)
             finally:
                 self._action_running = False
+                if not ok:
+                    self._action_failed(action, retry)
 
         self._action_running = True
         threading.Thread(target=work, daemon=True).start()
+
+    @mainthread
+    def _action_failed(self, action, retry: bool):
+        noun = BLOCK_ACTION_NOUNS.get(action, action)
+        if not retry or self.ctrl.state != BLOCKING:
+            self.block.message.text = f"The {noun} did not work."
+            return
+        log.warning("%s failed; trying again in %s s", action, ACTION_RETRY_SECONDS)
+        self.block.message.text = (
+            f"The {noun} did not work. Trying again in {ACTION_RETRY_SECONDS} s."
+        )
+        Clock.schedule_once(
+            lambda _dt: self._retry_action(action), ACTION_RETRY_SECONDS
+        )
+
+    def _retry_action(self, action):
+        ctrl = self.ctrl
+        # Not when the parent unlocked or opened the settings meanwhile, and
+        # not just before the countdown does it anyway.
+        if ctrl.state != BLOCKING or ctrl.settings_open or ctrl.timer_visible:
+            return
+        if self.settings.block_action == action:
+            self.block.message.text = ""
+            # Like the countdown: after waking up, the child has the whole
+            # grace period again.
+            ctrl.grace_left = float(self.settings.grace_seconds)
+            self.run_system_action(action, retry=True)
 
     def on_play_voice(self, message):
         audio.play(message.path)
