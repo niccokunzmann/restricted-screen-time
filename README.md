@@ -308,6 +308,13 @@ The home page has install tabs for Linux, Windows and macOS
 visitor's system and adds a copy button to every code block. The tabs also
 work without JavaScript.
 
+The **Gallery** page shows the app in its stages (first start, setup, block
+screen, settings, ...). `make gallery` runs the app offscreen with demo
+settings (fixed demo codes, the laptop name `kid-laptop`, no personal paths),
+clicks through it and writes the screenshots to `website/static/gallery/` and
+their captions to `website/data/gallery.json`; commit both. Run it after
+changing the user interface.
+
 ## Rescue
 
 Locked out (phone lost, codes don't work)? The website's

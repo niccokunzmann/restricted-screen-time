@@ -8,7 +8,7 @@ UV         ?= uv
 HUGO       ?= hugo
 
 .PHONY: help sync dev run run-dry test lint format flatpak-deps flatpak flatpak-bundle flatpak-run \
-        site site-serve icons gpg-key install uninstall clean
+        site site-serve icons gallery gpg-key install uninstall clean
 
 help:
 	@echo "Development (uses uv):"
@@ -26,6 +26,7 @@ help:
 	@echo "  make site           build the Hugo site into website/public (needs ./repo)"
 	@echo "  make site-serve     preview the Hugo site at http://localhost:1313/"
 	@echo "  make icons          render the website's favicons from the app icon (rsvg-convert)"
+	@echo "  make gallery        screenshots of the app for the website's gallery"
 	@echo "  make gpg-key        create a signing key for the Flatpak repository"
 	@echo "Native install (alternative to Flatpak, needs root):"
 	@echo "  sudo make install   install to $(PREFIX) with a system-wide autostart entry"
@@ -47,6 +48,10 @@ run-dry: sync
 
 test:
 	$(UV) run pytest -q
+
+# Screenshots of the app in its stages, for website/content/gallery.md.
+gallery: sync
+	SDL_VIDEODRIVER=offscreen $(UV) run python packaging/pages/gallery.py
 
 # ------------------------------------------------------------------ Flatpak
 

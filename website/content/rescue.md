@@ -1,6 +1,6 @@
 ---
 title: Rescue
-weight: 2
+weight: 3
 ---
 
 ## When you can't unlock the computer

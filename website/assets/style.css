@@ -47,3 +47,10 @@ h3 { margin-top: 0; }
 #tab-linux:checked ~ #panel-linux,
 #tab-windows:checked ~ #panel-windows,
 #tab-macos:checked ~ #panel-macos { display: block; }
+
+/* Gallery (make gallery) */
+.shot { margin: 0 0 2.5rem; }
+.shot img { display: block; max-width: 100%; height: auto; border-radius: 8px;
+            border: 1px solid #d6d9e0; }
+.shot figcaption { margin-top: .5rem; color: var(--muted); }
+.shot figcaption strong { color: var(--fg); }

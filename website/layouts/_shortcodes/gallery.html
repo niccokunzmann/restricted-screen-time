@@ -1,0 +1,9 @@
+{{- /* Screenshots made by `make gallery` (packaging/pages/gallery.py), listed in
+data/gallery.json. */ -}}
+{{- range $i, $_ := hugo.Data.gallery }}
+<figure class="shot">
+  <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ .title }}: {{ .caption }}"
+    width="1000" height="760"{{ if $i }} loading="lazy"{{ end }}></a>
+  <figcaption><strong>{{ .title }}.</strong> {{ .caption }}</figcaption>
+</figure>
+{{- end }}
