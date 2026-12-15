@@ -1,0 +1,81 @@
+# German texts of the website templates, same keys as en.yaml.
+
+# Header and footer
+language: Sprache
+source: Quelle
+version: Version
+releases: Veröffentlichungen
+source_code: Quellcode
+license: "Lizenz: AGPL-3.0"
+
+# Home page
+home_install_title: Installieren
+home_install_text: "Sie brauchen zwei Apps: <strong>Child Time Keeper</strong> auf dem Computer des Kindes und eine <strong>Authenticator-App</strong> auf dem Handy eines Elternteils."
+install_button: Installieren
+
+# Install page: the child app
+child_flatpak_title: Flatpak von dieser Website
+child_flatpak_setup: 'Zuerst muss Flatpak installiert sein. Die offizielle <a href="https://flatpak.org/setup/">Flatpak-Einrichtungsanleitung</a> zeigt, wie das für jede Linux-Distribution geht.'
+fp_add_repo: "Fügen Sie das Repository hinzu und installieren Sie die App; Updates kommen dann auch mit <code>flatpak update</code>:"
+fp_software_center: "Oder mit dem Software-Center, wie bei Flathub:"
+fp_ref_explained: "Dies lädt <code>{{ .file }}</code> herunter. Öffnen Sie die Datei, und GNOME Software oder KDE Discover installiert die App zusammen mit dem Repository und seinem Schlüssel, sodass Updates von selbst kommen. Dieselbe Datei funktioniert auch in einem Terminal:"
+fp_signed: 'Das Repository ist mit dem Schlüssel <a href="{{ .url }}">child-time-keeper.gpg</a> signiert, Fingerabdruck <code>{{ .fingerprint }}</code>. Derselbe Fingerabdruck steht in der <a href="{{ .readme }}">README auf GitHub</a>.'
+fp_no_key: "„Can't check signature: public key not found“? Eine frühere Quelle (Remote) mit demselben Namen hat keinen Schlüssel. Geben Sie ihr den Schlüssel und installieren Sie dann erneut:"
+fp_unsigned: "Dieses Repository ist nicht mit GPG signiert, daher wird es mit <code>--no-gpg-verify</code> hinzugefügt."
+fp_start_once: "Starten Sie die App einmal aus dem App-Menü und richten Sie sie ein; danach startet sie bei jeder Anmeldung in diesem Konto."
+child_single_title: Einzelne Datei
+child_single_text: 'Laden Sie das Paket <a href="{{ .url }}">child-time-keeper.flatpak</a> herunter und installieren Sie es. Es bekommt dann keine Updates.'
+child_source_title: Aus dem Quellcode
+child_source_text: 'Mit Python und <a href="https://docs.astral.sh/uv/">uv</a>: siehe die <a href="{{ .url }}">README</a>.'
+child_powershell: "Fügen Sie dies in die <strong>PowerShell</strong> ein. Es installiert die App für den aktuellen Benutzer und startet sie:"
+child_download_title: Herunterladen
+child_win_download: 'Laden Sie <a href="{{ .url }}">ChildTimeKeeper-windows.exe</a> herunter, verschieben Sie die Datei in einen Ordner, in dem sie bleiben kann, und starten Sie sie. Die Datei ist nicht signiert, daher zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“: Klicken Sie auf <em>Weitere Informationen</em> und dann auf <em>Trotzdem ausführen</em>.'
+child_win_autostart: Sobald die App eingerichtet ist, startet sie bei jeder Anmeldung in diesem Konto.
+child_mac_choose: "Laden Sie das Festplattenabbild für den Prozessor Ihres Macs herunter (Apple-Menü &rarr; <em>Über diesen Mac</em>: „Chip: Apple M&hellip;“ ist Apple Silicon, „Prozessor: Intel&hellip;“ ist Intel):"
+child_mac_apple: Apple Silicon (M1 und neuer)
+child_mac_intel: Intel
+child_mac_step1: "Öffnen Sie das Festplattenabbild und ziehen Sie <strong>Child Time Keeper</strong> auf <strong>Programme</strong>."
+child_mac_step2: "Starten Sie die App aus dem Ordner Programme. Die App ist nicht von Apple signiert, daher meldet macOS, dass es sie nicht überprüfen kann. Öffnen Sie <em>Systemeinstellungen &rarr; Datenschutz &amp; Sicherheit</em>, scrollen Sie nach unten und wählen Sie <strong>Trotzdem öffnen</strong>. Das ist nur einmal nötig."
+child_mac_step3: "Richten Sie die App ein. Danach startet sie bei jeder Anmeldung. Erlauben Sie <em>Bedienungshilfen</em> (zum Sperren des Bildschirms) und das Mikrofon (für Sprach-Erinnerungen), wenn macOS danach fragt."
+child_mac_note: 'Die macOS-Version ist neu und weniger getestet als die anderen. Ihre Dateien werden jeder Veröffentlichung etwa eine halbe Stunde nach den anderen Downloads hinzugefügt. Probleme? Bitte <a href="{{ .url }}">melden Sie sie</a>.'
+child_android: 'Die App für das Kind läuft nur auf Computern. Es gibt keine Version für Android-Handys und -Tablets; dort kann die eigene Jugendschutzfunktion (<a href="https://families.google/familylink/">Google Family Link</a>) die Bildschirmzeit begrenzen.'
+child_ios: 'Die App für das Kind läuft nur auf Computern. Auf einem iPhone oder iPad begrenzt Apples <a href="https://support.apple.com/108806">Bildschirmzeit</a> die Bildschirmzeit.'
+child_all_files: 'Alle Dateien: <a href="{{ .url }}">neueste Veröffentlichung</a>'
+
+# Install page: the parent app
+parent_license: "Lizenz: {{ .license }}."
+parent_stores: "Stores und Hilfsprogramme:"
+
+# Gallery
+gallery_version: "Version {{ .version }} ({{ .date }})"
+gallery_link_step: Link zu diesem Schritt
+gallery_newest: "&larr; Die neueste Version"
+gallery_earlier: Frühere Versionen
+
+# How it works: the presentation
+hiw_title: So funktioniert Child Time Keeper
+hiw_desc: "Ein Elternteil öffnet die Authenticator-App auf dem Handy und zeigt den Entsperrcode 482 913 an. Der Elternteil sagt dem Kind den Code. Das Kind tippt ihn auf dem Sperrbildschirm des Computers ein. Der Computer ist für 30 Minuten entsperrt und sperrt sich danach wieder selbst."
+hiw_homework: Hausaufgaben
+hiw_minutes: 30 Min.
+hiw_settings: Einstellungen
+hiw_phone: Handy des Elternteils
+hiw_parent: Elternteil
+hiw_child: Kind
+hiw_computer: Computer des Kindes
+hiw_later: 30 Minuten später
+hiw_time_up: Die Zeit ist um
+hiw_enter_code: Entsperrcode eingeben
+hiw_unlocked: Entsperrt
+hiw_session: "Hausaufgaben: 30 Min."
+hiw_time_left: Verbleibende Zeit
+hiw_step1: Der Elternteil öffnet die Authenticator-App.
+hiw_step2: Der Elternteil zeigt den Entsperrcode an.
+hiw_step3: Der Elternteil sagt dem Kind den Code.
+hiw_step4: Das Kind tippt den Code ein.
+hiw_step5: Der Computer ist für die Zeit der Sitzung entsperrt, hier 30 Minuten.
+hiw_step6: Wenn die Zeit um ist, sperrt sich der Computer wieder selbst.
+hiw_back: Zurück
+hiw_next: Weiter
+hiw_pause: Pause
+hiw_play: Abspielen
+hiw_go: "Schritt {{ .n }}"

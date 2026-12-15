@@ -1,0 +1,81 @@
+# Textos de las plantillas del sitio web en español. Mismas claves que en.yaml.
+
+# Header and footer
+language: Idioma
+source: Código fuente
+version: Versión
+releases: Publicaciones
+source_code: Código fuente
+license: "Licencia: AGPL-3.0"
+
+# Home page
+home_install_title: Instalar
+home_install_text: "Se necesitan dos apps: <strong>Child Time Keeper</strong> en el ordenador del niño y una <strong>aplicación de autenticación</strong> en el móvil de la madre o el padre."
+install_button: Instalar
+
+# Install page: the child app
+child_flatpak_title: Flatpak desde este sitio web
+child_flatpak_setup: 'Primero hay que tener Flatpak instalado. La <a href="https://flatpak.org/setup/">guía oficial de instalación de Flatpak</a> explica cómo hacerlo en cada distribución de Linux.'
+fp_add_repo: "Añade el repositorio e instala la app; así las actualizaciones llegan también con <code>flatpak update</code>:"
+fp_software_center: "O con el centro de software, como en Flathub:"
+fp_ref_explained: "Esto descarga <code>{{ .file }}</code>. Ábrelo y GNOME Software o KDE Discover instalarán la app junto con el repositorio y su clave, para que las actualizaciones lleguen solas. El mismo archivo funciona en un terminal:"
+fp_signed: 'El repositorio está firmado con la clave <a href="{{ .url }}">child-time-keeper.gpg</a>, huella <code>{{ .fingerprint }}</code>. La misma huella aparece en el <a href="{{ .readme }}">README en GitHub</a>.'
+fp_no_key: "¿Aparece “Can't check signature: public key not found”? Un remoto anterior con el mismo nombre no tiene clave. Dale la clave y vuelve a instalar:"
+fp_unsigned: "Este repositorio no está firmado con GPG, así que se añade con <code>--no-gpg-verify</code>."
+fp_start_once: "Inícialo una vez desde el menú de aplicaciones y configúralo; a partir de entonces se inicia en cada inicio de sesión de esta cuenta."
+child_single_title: Un solo archivo
+child_single_text: 'Descarga el paquete <a href="{{ .url }}">child-time-keeper.flatpak</a> e instálalo. Así no recibe actualizaciones.'
+child_source_title: Desde el código fuente
+child_source_text: 'Con Python y <a href="https://docs.astral.sh/uv/">uv</a>: consulta el <a href="{{ .url }}">README</a>.'
+child_powershell: "Pega esto en <strong>PowerShell</strong>. Instala la app para el usuario actual y la inicia:"
+child_download_title: Descargar
+child_win_download: 'Descarga <a href="{{ .url }}">ChildTimeKeeper-windows.exe</a>, muévelo a una carpeta donde pueda quedarse e inícialo. El archivo no está firmado, así que Windows puede mostrar “Windows protegió su PC”: haz clic en <em>Más información</em> y después en <em>Ejecutar de todas formas</em>.'
+child_win_autostart: Una vez configurada, se inicia en cada inicio de sesión de esta cuenta.
+child_mac_choose: "Descarga la imagen de disco para el procesador de tu Mac (menú Apple &rarr; <em>Acerca de este Mac</em>: “Chip: Apple M&hellip;” es Apple silicon, “Procesador: Intel&hellip;” es Intel):"
+child_mac_apple: Apple silicon (M1 y posteriores)
+child_mac_intel: Intel
+child_mac_step1: "Abre la imagen de disco y arrastra <strong>Child Time Keeper</strong> a <strong>Aplicaciones</strong>."
+child_mac_step2: "Iníciala desde Aplicaciones. La app no está firmada por Apple, así que macOS dice que no puede comprobarla. Abre <em>Ajustes del Sistema &rarr; Privacidad y seguridad</em>, desplázate hacia abajo y elige <strong>Abrir igualmente</strong>. Solo hace falta una vez."
+child_mac_step3: "Configúrala. A partir de entonces se inicia en cada inicio de sesión. Cuando macOS lo pida, permite <em>Accesibilidad</em> (para bloquear la pantalla) y el micrófono (para los recordatorios de voz)."
+child_mac_note: 'La versión para macOS es nueva y está menos probada que las demás. Sus archivos se añaden a cada publicación una media hora después de las demás descargas. ¿Algún problema? <a href="{{ .url }}">Infórmanos</a>, por favor.'
+child_android: 'La app del niño solo funciona en ordenadores. No hay versión para móviles y tabletas Android; su propio control parental (<a href="https://families.google/familylink/">Google Family Link</a>) puede limitar allí el tiempo de pantalla.'
+child_ios: 'La app del niño solo funciona en ordenadores. En un iPhone o iPad, <a href="https://support.apple.com/108806">Tiempo de uso</a> de Apple limita el tiempo de pantalla.'
+child_all_files: 'Todos los archivos: <a href="{{ .url }}">última publicación</a>'
+
+# Install page: the parent app
+parent_license: "Licencia: {{ .license }}."
+parent_stores: "Tiendas y utilidades:"
+
+# Gallery
+gallery_version: "Versión {{ .version }} ({{ .date }})"
+gallery_link_step: Enlace a este paso
+gallery_newest: "&larr; La versión más reciente"
+gallery_earlier: Versiones anteriores
+
+# How it works: the presentation
+hiw_title: Cómo funciona Child Time Keeper
+hiw_desc: "La madre o el padre abre la aplicación de autenticación en el móvil y muestra el código de desbloqueo 482 913. Le dice el código al niño. El niño lo escribe en la pantalla de bloqueo del ordenador. El ordenador queda desbloqueado durante 30 minutos y después se vuelve a bloquear solo."
+hiw_homework: Deberes
+hiw_minutes: 30 min
+hiw_settings: Ajustes
+hiw_phone: Móvil de la madre o el padre
+hiw_parent: Madre o padre
+hiw_child: Niño
+hiw_computer: Ordenador del niño
+hiw_later: 30 minutos después
+hiw_time_up: Se acabó el tiempo
+hiw_enter_code: Introduce un código de desbloqueo
+hiw_unlocked: Desbloqueado
+hiw_session: "Deberes: 30 min"
+hiw_time_left: Tiempo restante
+hiw_step1: La madre o el padre abre la aplicación de autenticación.
+hiw_step2: La madre o el padre muestra el código de desbloqueo.
+hiw_step3: La madre o el padre le dice el código al niño.
+hiw_step4: El niño escribe el código.
+hiw_step5: El ordenador queda desbloqueado durante el tiempo de la sesión, aquí 30 minutos.
+hiw_step6: Cuando se acaba el tiempo, el ordenador se vuelve a bloquear solo.
+hiw_back: Atrás
+hiw_next: Siguiente
+hiw_pause: Pausa
+hiw_play: Reproducir
+hiw_go: "Paso {{ .n }}"

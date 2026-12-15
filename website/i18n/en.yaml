@@ -1,0 +1,83 @@
+# Texts of the website templates. German, French and Spanish are in de.yaml,
+# fr.yaml and es.yaml with the same keys (tests/test_site.py checks this).
+# Values may contain HTML; {{ .x }} are filled in by the templates.
+
+# Header and footer
+language: Language
+source: Source
+version: Version
+releases: Releases
+source_code: Source code
+license: "License: AGPL-3.0"
+
+# Home page
+home_install_title: Install
+home_install_text: "Two apps are needed: <strong>Child Time Keeper</strong> on the child's computer, and an <strong>authenticator app</strong> on the parent's phone."
+install_button: Install
+
+# Install page: the child app
+child_flatpak_title: Flatpak from this website
+child_flatpak_setup: 'First, Flatpak must be installed. The official <a href="https://flatpak.org/setup/">Flatpak setup guide</a> shows how, for each Linux distribution.'
+fp_add_repo: "Add the repository and install the app; updates then also arrive with <code>flatpak update</code>:"
+fp_software_center: "Or with the software center, like on Flathub:"
+fp_ref_explained: "This downloads <code>{{ .file }}</code>. Open it, and GNOME Software or KDE Discover installs the app together with the repository and its key, so updates arrive by themselves. The same file works in a terminal:"
+fp_signed: 'The repository is signed with the key <a href="{{ .url }}">child-time-keeper.gpg</a>, fingerprint <code>{{ .fingerprint }}</code>. The same fingerprint is in the <a href="{{ .readme }}">README on GitHub</a>.'
+fp_no_key: "“Can't check signature: public key not found”? An earlier remote of the same name has no key. Give it the key, then install again:"
+fp_unsigned: "This repository is not GPG signed, so it is added with <code>--no-gpg-verify</code>."
+fp_start_once: "Start it once from the app menu and set it up; from then on it starts at every login on this account."
+child_single_title: Single file
+child_single_text: 'Download the bundle <a href="{{ .url }}">child-time-keeper.flatpak</a> and install it. It then doesn''t receive updates.'
+child_source_title: From the source code
+child_source_text: 'With Python and <a href="https://docs.astral.sh/uv/">uv</a>: see the <a href="{{ .url }}">README</a>.'
+child_powershell: "Paste this into <strong>PowerShell</strong>. It installs the app for the current user and starts it:"
+child_download_title: Download
+child_win_download: 'Download <a href="{{ .url }}">ChildTimeKeeper-windows.exe</a>, move it to a folder where it can stay, and start it. The file is not signed, so Windows may show “Windows protected your PC”: click <em>More info</em>, then <em>Run anyway</em>.'
+child_win_autostart: Once it is set up, it starts at every login of this account.
+child_mac_choose: "Download the disk image for your Mac's processor (Apple menu &rarr; <em>About This Mac</em>: “Chip: Apple M&hellip;” is Apple silicon, “Processor: Intel&hellip;” is Intel):"
+child_mac_apple: Apple silicon (M1 and later)
+child_mac_intel: Intel
+child_mac_step1: "Open the disk image and drag <strong>Child Time Keeper</strong> onto <strong>Applications</strong>."
+child_mac_step2: "Start it from Applications. The app is not signed by Apple, so macOS says it can't check it. Open <em>System Settings &rarr; Privacy &amp; Security</em>, scroll down and choose <strong>Open Anyway</strong>. This is needed only once."
+child_mac_step3: "Set it up. From then on it starts at every login. Allow <em>Accessibility</em> (for locking the screen) and the microphone (for voice reminders) when macOS asks."
+child_mac_note: 'The macOS version is new and less tested than the others. Its files are added to each release about half an hour after the other downloads. Problems? Please <a href="{{ .url }}">report them</a>.'
+child_android: 'The child app runs on computers only. There is no version for Android phones and tablets; their own parental controls (<a href="https://families.google/familylink/">Google Family Link</a>) can limit the screen time there.'
+child_ios: 'The child app runs on computers only. On an iPhone or iPad, Apple''s <a href="https://support.apple.com/108806">Screen Time</a> limits the screen time.'
+child_all_files: 'All files: <a href="{{ .url }}">latest release</a>'
+
+# Install page: the parent app
+parent_license: "License: {{ .license }}."
+parent_stores: "Stores and helpers:"
+
+# Gallery
+gallery_version: "Version {{ .version }} ({{ .date }})"
+gallery_link_step: Link to this step
+gallery_newest: "&larr; The newest version"
+gallery_earlier: Earlier versions
+
+# How it works: the presentation
+hiw_title: How Child Time Keeper works
+hiw_desc: "A parent opens the authenticator app on the phone and reveals the unlock code 482 913. The parent tells the code to the child. The child types it on the computer's lock screen. The computer is unlocked for 30 minutes, and then it locks itself again."
+hiw_homework: Homework
+hiw_minutes: 30 min
+hiw_settings: Settings
+hiw_phone: Parent's phone
+hiw_parent: Parent
+hiw_child: Child
+hiw_computer: Child's computer
+hiw_later: 30 minutes later
+hiw_time_up: Time is up
+hiw_enter_code: Enter an unlock code
+hiw_unlocked: Unlocked
+hiw_session: "Homework: 30 min"
+hiw_time_left: Time left
+hiw_step1: The parent opens the authenticator app.
+hiw_step2: The parent reveals the unlock code.
+hiw_step3: The parent tells the code to the child.
+hiw_step4: The child types the code in.
+hiw_step5: The computer is unlocked for the session's time, here 30 minutes.
+hiw_step6: When the time is up, the computer locks itself again.
+hiw_back: Back
+hiw_next: Next
+hiw_pause: Pause
+hiw_play: Play
+hiw_go: "Step {{ .n }}"

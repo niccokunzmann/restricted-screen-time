@@ -2,35 +2,35 @@
 <div class="tabs">
 {{- range $i, $p := hugo.Data.authenticators }}
   <input type="radio" name="parent-os" id="parent-{{ $p.id }}"{{ if not $i }} checked{{ end }}>
-  <label for="parent-{{ $p.id }}">{{ $p.name }}</label>
+  <label for="parent-{{ $p.id }}">{{ partial "t.html" $p.name }}</label>
   <div class="panel">
-    <p>{{ $p.intro }}</p>
+    <p>{{ partial "t.html" $p.intro }}</p>
     {{- with $p.systems }}
     <ul>
       {{- range . }}
-      <li><a href="{{ .url }}">{{ .name }}</a>: {{ .text }}</li>
+      <li><a href="{{ .url }}">{{ .name }}</a>: {{ partial "t.html" .text }}</li>
       {{- end }}
     </ul>
     {{- end }}
     {{- range $p.apps }}
     <div class="app">
       <h3>{{ .name }}</h3>
-      <p>{{ .about }}{{ with .license }} License: {{ . }}.{{ end }}
-        <a href="{{ .source }}">Source code</a>.</p>
+      <p>{{ partial "t.html" .about }}{{ with .license }} {{ T "parent_license" (dict "license" .) }}{{ end }}
+        <a href="{{ .source }}">{{ T "source_code" }}</a>.</p>
       <ul class="ways">
         {{- range .ways }}
         {{- if .url }}
-        <li><a class="way" href="{{ .url }}">{{ .label }}</a></li>
+        <li><a class="way" href="{{ .url }}">{{ partial "t.html" .label }}</a></li>
         {{- else }}
-        <li class="command">{{ .label }}: <code>{{ .command }}</code></li>
+        <li class="command">{{ partial "t.html" .label }}: <code>{{ .command }}</code></li>
         {{- end }}
         {{- end }}
       </ul>
     </div>
     {{- end }}
     {{- with $p.stores }}
-    <p class="muted">Stores and helpers:
-      {{- range $j, $s := . }}{{ if $j }},{{ end }} <a href="{{ $s.url }}">{{ $s.label }}</a>{{ end }}.</p>
+    <p class="muted">{{ T "parent_stores" }}
+      {{- range $j, $s := . }}{{ if $j }},{{ end }} <a href="{{ $s.url }}">{{ partial "t.html" $s.label }}</a>{{ end }}.</p>
     {{- end }}
   </div>
 {{- end }}

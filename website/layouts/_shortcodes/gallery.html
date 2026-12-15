@@ -7,24 +7,24 @@ data/gallery.json, newest first.
 {{- $shown := index $versions 0 }}
 {{- with $want }}{{ $shown = index (where $versions "version" .) 0 }}{{ end }}
 {{- with $shown }}
-<p>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</p>
+<p>{{ T "gallery_version" (dict "version" .version "date" .date) }}{{ with .note }}: {{ partial "t.html" . }}{{ end }}</p>
   {{- range $i, $_ := .shots }}
   {{- $id := .title | anchorize }}
 <figure class="shot" id="{{ $id }}">
-  <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ .title }}: {{ .caption }}"
+  {{- $title := partial "t.html" .title }}{{ $caption := partial "t.html" .caption }}
+  <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ $title }}: {{ $caption }}"
     width="1000" height="760"{{ if $i }} loading="lazy"{{ end }}></a>
-  <figcaption><a class="shot-link" href="#{{ $id }}" title="Link to this step"><strong>{{ .title }}.</strong></a> {{ .caption }}</figcaption>
+  <figcaption><a class="shot-link" href="#{{ $id }}" title="{{ T "gallery_link_step" }}"><strong>{{ $title }}.</strong></a> {{ $caption }}</figcaption>
 </figure>
   {{- end }}
 {{- end }}
 {{- if $want }}
-<p><a href="{{ "gallery/" | relURL }}">&larr; The newest version</a></p>
+<p><a href="{{ "gallery/" | relLangURL }}">{{ T "gallery_newest" | safeHTML }}</a></p>
 {{- else if gt (len $versions) 1 }}
-<h2 id="earlier-versions">Earlier versions</h2>
+<h2 id="earlier-versions">{{ T "gallery_earlier" }}</h2>
 <ul>
   {{- range after 1 $versions }}
-  <li><a href="{{ printf "gallery/v%s/" .version | relURL }}">Version {{ .version }}</a>
-    ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</li>
+  <li><a href="{{ printf "gallery/v%s/" .version | relLangURL }}">{{ T "gallery_version" (dict "version" .version "date" .date) }}</a>{{ with .note }}: {{ partial "t.html" . }}{{ end }}</li>
   {{- end }}
 </ul>
 {{- end }}

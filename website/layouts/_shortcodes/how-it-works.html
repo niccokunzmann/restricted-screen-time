@@ -6,11 +6,8 @@ JavaScript, slide 3 and all six steps are shown. */ -}}
 <figure class="hiw" id="hiw" data-step="3">
 <svg class="hiw-svg" viewBox="0 0 800 370" role="img" aria-labelledby="hiw-title hiw-desc"
      font-family="system-ui, sans-serif">
-  <title id="hiw-title">How Child Time Keeper works</title>
-  <desc id="hiw-desc">A parent opens the authenticator app on the phone and reveals the
-    unlock code 482 913. The parent tells the code to the child. The child types it
-    on the computer's lock screen. The computer is unlocked for 30 minutes, and then
-    it locks itself again.</desc>
+  <title id="hiw-title">{{ T "hiw_title" }}</title>
+  <desc id="hiw-desc">{{ T "hiw_desc" }}</desc>
   <defs>
     <clipPath id="hiw-typing"><rect class="hiw-typed-clip" x="624" y="150" width="72" height="40"/></clipPath>
   </defs>
@@ -20,17 +17,17 @@ JavaScript, slide 3 and all six steps are shown. */ -}}
   <rect x="30" y="42" width="140" height="266" rx="8" fill="#fff"/>
   <text x="42" y="70" font-size="16" font-weight="700" fill="#1b1d24">Authenticator</text>
   <line x1="30" y1="84" x2="170" y2="84" stroke="#c4c8d0"/>
-  <text x="42" y="108" font-size="12" fill="#555a69">Homework</text>
-  <text x="42" y="124" font-size="12" fill="#555a69">30 min</text>
+  <text x="42" y="108" font-size="12" fill="#555a69">{{ T "hiw_homework" }}</text>
+  <text x="42" y="124" font-size="12" fill="#555a69">{{ T "hiw_minutes" }}</text>
   <circle class="hiw-tap" cx="92" cy="148" r="26" fill="#1f6fd1" fill-opacity=".22"/>
   <text class="hiw-hidden-code" x="42" y="160" font-size="26" fill="#555a69">••• •••</text>
   <text class="hiw-code" x="40" y="158" font-size="25" font-weight="700" fill="#0b57b0"
         font-family="ui-monospace, monospace">482 913</text>
   <line x1="30" y1="178" x2="170" y2="178" stroke="#c4c8d0"/>
-  <text x="42" y="202" font-size="12" fill="#555a69">Settings</text>
+  <text x="42" y="202" font-size="12" fill="#555a69">{{ T "hiw_settings" }}</text>
   <text x="42" y="218" font-size="12" fill="#555a69">kid@laptop</text>
   <text x="42" y="252" font-size="26" fill="#555a69">••• •••</text>
-  <text x="100" y="356" font-size="15" fill="#555a69" text-anchor="middle">Parent's phone</text>
+  <text x="100" y="356" font-size="15" fill="#555a69" text-anchor="middle">{{ T "hiw_phone" }}</text>
 
   <!-- parent and child -->
   <g fill="none" stroke-width="4" stroke-linecap="round">
@@ -43,8 +40,8 @@ JavaScript, slide 3 and all six steps are shown. */ -}}
       <path d="M440 330 Q440 276 470 276 Q500 276 500 330"/>
     </g>
   </g>
-  <text x="255" y="356" font-size="15" fill="#555a69" text-anchor="middle">Parent</text>
-  <text x="470" y="356" font-size="15" fill="#555a69" text-anchor="middle">Child</text>
+  <text x="255" y="356" font-size="15" fill="#555a69" text-anchor="middle">{{ T "hiw_parent" }}</text>
+  <text x="470" y="356" font-size="15" fill="#555a69" text-anchor="middle">{{ T "hiw_child" }}</text>
 
   <!-- the parent says the code -->
   <g class="hiw-bubble">
@@ -58,47 +55,47 @@ JavaScript, slide 3 and all six steps are shown. */ -}}
   <!-- child's computer -->
   <rect x="540" y="70" width="240" height="160" rx="10" fill="#1b1d24"/>
   <path d="M520 232 h280 l-16 18 h-248 z" fill="#1b1d24"/>
-  <text x="660" y="356" font-size="15" fill="#555a69" text-anchor="middle">Child's computer</text>
+  <text x="660" y="356" font-size="15" fill="#555a69" text-anchor="middle">{{ T "hiw_computer" }}</text>
 
   <text class="hiw-later" x="660" y="52" font-size="17" font-weight="700" fill="#0b57b0"
-        text-anchor="middle">30 minutes later</text>
+        text-anchor="middle">{{ T "hiw_later" }}</text>
   <g class="hiw-lock">
     <rect x="550" y="80" width="220" height="140" fill="#1b1d24"/>
     <path d="M653 102 v-7 a7 7 0 0 1 14 0 v7" fill="none" stroke="#fff" stroke-width="3"/>
     <rect x="648" y="101" width="24" height="18" rx="3" fill="#fff"/>
-    <text x="660" y="141" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Time is up</text>
+    <text x="660" y="141" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">{{ T "hiw_time_up" }}</text>
     <rect x="590" y="152" width="140" height="32" rx="4" fill="#fff"/>
     <text class="hiw-typed" clip-path="url(#hiw-typing)" x="660" y="175" font-size="20"
           fill="#1b1d24" text-anchor="middle" font-family="ui-monospace, monospace">482913</text>
     <rect class="hiw-caret" x="625" y="158" width="2" height="21" fill="#1b1d24"/>
-    <text x="660" y="206" font-size="12" fill="#d0d3da" text-anchor="middle">Enter an unlock code</text>
+    <text x="660" y="206" font-size="12" fill="#d0d3da" text-anchor="middle">{{ T "hiw_enter_code" }}</text>
   </g>
 
   <g class="hiw-unlocked">
     <rect x="550" y="80" width="220" height="140" fill="#eef3fb"/>
-    <text x="660" y="118" font-size="17" font-weight="700" fill="#1b1d24" text-anchor="middle">Unlocked</text>
-    <text x="660" y="144" font-size="14" fill="#1b1d24" text-anchor="middle">Homework: 30 min</text>
+    <text x="660" y="118" font-size="17" font-weight="700" fill="#1b1d24" text-anchor="middle">{{ T "hiw_unlocked" }}</text>
+    <text x="660" y="144" font-size="14" fill="#1b1d24" text-anchor="middle">{{ T "hiw_session" }}</text>
     <rect x="580" y="162" width="160" height="12" rx="6" fill="#c4c8d0"/>
     <rect class="hiw-bar" x="580" y="162" width="160" height="12" rx="6" fill="#1f6fd1"/>
-    <text x="660" y="200" font-size="12" fill="#555a69" text-anchor="middle">Time left</text>
+    <text x="660" y="200" font-size="12" fill="#555a69" text-anchor="middle">{{ T "hiw_time_left" }}</text>
   </g>
 </svg>
 <figcaption>
   <ol class="hiw-steps" aria-live="polite">
-    <li data-step="1"><strong>1.</strong> The parent opens the authenticator app.</li>
-    <li data-step="2"><strong>2.</strong> The parent reveals the unlock code.</li>
-    <li data-step="3"><strong>3.</strong> The parent tells the code to the child.</li>
-    <li data-step="4"><strong>4.</strong> The child types the code in.</li>
-    <li data-step="5"><strong>5.</strong> The computer is unlocked for the session's time, here 30 minutes.</li>
-    <li data-step="6"><strong>6.</strong> When the time is up, the computer locks itself again.</li>
+    <li data-step="1"><strong>1.</strong> {{ T "hiw_step1" }}</li>
+    <li data-step="2"><strong>2.</strong> {{ T "hiw_step2" }}</li>
+    <li data-step="3"><strong>3.</strong> {{ T "hiw_step3" }}</li>
+    <li data-step="4"><strong>4.</strong> {{ T "hiw_step4" }}</li>
+    <li data-step="5"><strong>5.</strong> {{ T "hiw_step5" }}</li>
+    <li data-step="6"><strong>6.</strong> {{ T "hiw_step6" }}</li>
   </ol>
   <div class="hiw-controls" hidden>
     <span class="hiw-nav">
-      {{- range seq 6 }}<button type="button" class="hiw-go" data-step="{{ . }}" aria-label="Step {{ . }}"></button>{{ end -}}
+      {{- range seq 6 }}<button type="button" class="hiw-go" data-step="{{ . }}" aria-label="{{ T "hiw_go" (dict "n" .) }}"></button>{{ end -}}
     </span>
-    <button type="button" class="hiw-prev">Back</button>
-    <button type="button" class="hiw-next">Next</button>
-    <button type="button" class="hiw-play" aria-pressed="false">Pause</button>
+    <button type="button" class="hiw-prev">{{ T "hiw_back" }}</button>
+    <button type="button" class="hiw-next">{{ T "hiw_next" }}</button>
+    <button type="button" class="hiw-play" aria-pressed="false" data-pause="{{ T "hiw_pause" }}" data-play="{{ T "hiw_play" }}">{{ T "hiw_pause" }}</button>
   </div>
 </figcaption>
 </figure>

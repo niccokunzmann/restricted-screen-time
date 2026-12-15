@@ -1,0 +1,9 @@
+{{- /* Translates a text from a data file (data/authenticators.yaml,
+data/gallery.json) into the page's language, with
+data/translations/<language>.yaml. Falls back to the English text.
+  {{ partial "t.html" "Some English text" }} */ -}}
+{{- $out := . -}}
+{{- with index hugo.Data.translations site.Language.Lang -}}
+  {{- with index . $out }}{{ $out = . }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

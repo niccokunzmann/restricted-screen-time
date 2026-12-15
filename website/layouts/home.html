@@ -4,9 +4,8 @@
 </section>
 
 <section id="install">
-  <h2>Install</h2>
-  <p>Two apps are needed: <strong>Child Time Keeper</strong> on the child's
-    computer, and an <strong>authenticator app</strong> on the parent's phone.</p>
-  <p><a class="button" href="{{ "install/" | relURL }}">Install</a></p>
+  <h2>{{ T "home_install_title" }}</h2>
+  <p>{{ T "home_install_text" | safeHTML }}</p>
+  <p><a class="button" href="{{ "install/" | relLangURL }}">{{ T "install_button" }}</a></p>
 </section>
 {{ end }}

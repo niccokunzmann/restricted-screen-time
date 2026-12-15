@@ -2,30 +2,22 @@
 {{- $repofile := printf "%s.flatpakrepo" site.Params.remoteName | absURL -}}
 {{- $remote := site.Params.remoteName -}}
 {{- if hugo.Data.release.gpg_key -}}
-<p>Add the repository and install the app; updates then also arrive with
-<code>flatpak update</code>:</p>
+<p>{{ T "fp_add_repo" | safeHTML }}</p>
 <pre><code>flatpak remote-add --user --if-not-exists {{ $remote }} {{ $repofile }}
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
-<p>Or with the software center, like on Flathub:</p>
-<p><a class="button" href="{{ $ref }}" download>Install</a></p>
-<p>This downloads <code>{{ site.Params.appId }}.flatpakref</code>. Open it, and
-  GNOME Software or KDE Discover installs the app together with the repository
-  and its key, so updates arrive by themselves. The same file works in a
-  terminal:</p>
+<p>{{ T "fp_software_center" | safeHTML }}</p>
+<p><a class="button" href="{{ $ref }}" download>{{ T "install_button" }}</a></p>
+<p>{{ T "fp_ref_explained" (dict "file" (printf "%s.flatpakref" site.Params.appId)) | safeHTML }}</p>
 <pre><code>flatpak install --user {{ $ref }}</code></pre>
 {{- $key := "child-time-keeper.gpg" | absURL }}
-<p>The repository is signed with the key
-  <a href="{{ $key }}">child-time-keeper.gpg</a>, fingerprint
-  <code>{{ hugo.Data.release.gpg_fingerprint }}</code>. The same fingerprint is in
-  the <a href="{{ site.Params.source }}#signing-key">README on GitHub</a>.</p>
-<p>“Can't check signature: public key not found”? An earlier remote of the same
-  name has no key. Give it the key, then install again:</p>
+<p>{{ T "fp_signed" (dict "url" $key "fingerprint" hugo.Data.release.gpg_fingerprint "readme" (printf "%s#signing-key" site.Params.source)) | safeHTML }}</p>
+<p>{{ T "fp_no_key" | safeHTML }}</p>
 <pre><code>curl -fsSL {{ $key }} -o /tmp/child-time-keeper.gpg
 flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg {{ $remote }}</code></pre>
 {{- else -}}
-<p class="warn">This repository is not GPG signed, so it is added with <code>--no-gpg-verify</code>.</p>
+<p class="warn">{{ T "fp_unsigned" | safeHTML }}</p>
 <pre><code>flatpak remote-add --user --if-not-exists flathub {{ site.Params.flathubRepo }}
 flatpak remote-add --user --if-not-exists --no-gpg-verify {{ $remote }} {{ "repo/" | absURL }}
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
 {{- end }}
-<p>Start it once from the app menu and set it up; from then on it starts at every login on this account.</p>
+<p>{{ T "fp_start_once" | safeHTML }}</p>

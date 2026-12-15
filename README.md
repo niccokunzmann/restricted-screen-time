@@ -354,6 +354,20 @@ page (`/gallery/v0.1.15/`, made by `website/content/gallery/_content.gotmpl`),
 so its images load only when someone opens it. Every step can be linked, for
 example `/gallery/#time-is-up`.
 
+## Translations
+
+The website is in English, German, French and Spanish (`/`, `/de/`, `/fr/`,
+`/es/`). A globe menu at the top switches the language; on the first visit the
+site follows the browser's language. Every change to a text needs all four:
+
+* pages: `website/content/page.md` and `page.de.md`, `page.fr.md`, `page.es.md`
+  (headings keep the English anchor, for example `{#reset-the-app}`);
+* template texts: `website/i18n/en.yaml` and `de.yaml`, `fr.yaml`, `es.yaml`;
+* texts from data files (authenticator apps, gallery captions):
+  `website/data/translations/<language>.yaml`, keyed by the English text.
+
+`tests/test_translations.py` fails when a translation is missing.
+
 ## Rescue
 
 Locked out (phone lost, codes don't work)? The website's

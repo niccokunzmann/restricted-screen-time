@@ -1,85 +1,61 @@
 {{- /* How to install the child app, one tab per operating system. The tabs work
-without JavaScript (radio buttons); site.js selects the visitor's system. */ -}}
+without JavaScript (radio buttons); site.js selects the visitor's system.
+Texts: i18n/<language>.yaml. */ -}}
 {{- $download := printf "%s/releases/latest/download/" site.Params.source -}}
 <div class="tabs">
   <input type="radio" name="child-os" id="child-linux" checked>
   <label for="child-linux">Linux</label>
   <div class="panel">
-    <h3>Flatpak from this website</h3>
-    <p>First, Flatpak must be installed. The official
-      <a href="https://flatpak.org/setup/">Flatpak setup guide</a> shows how,
-      for each Linux distribution.</p>
+    <h3>{{ T "child_flatpak_title" }}</h3>
+    <p>{{ T "child_flatpak_setup" | safeHTML }}</p>
     {{ partial "install.html" . }}
-    <h3>Single file</h3>
-    <p>Download the bundle
-      <a href="{{ $download }}child-time-keeper.flatpak">child-time-keeper.flatpak</a>
-      and install it. It then doesn't receive updates.</p>
+    <h3>{{ T "child_single_title" }}</h3>
+    <p>{{ T "child_single_text" (dict "url" (printf "%schild-time-keeper.flatpak" $download)) | safeHTML }}</p>
     <pre><code>flatpak install --user child-time-keeper.flatpak</code></pre>
-    <h3>From the source code</h3>
-    <p>With Python and <a href="https://docs.astral.sh/uv/">uv</a>: see the
-      <a href="{{ site.Params.source }}#readme">README</a>.</p>
+    <h3>{{ T "child_source_title" }}</h3>
+    <p>{{ T "child_source_text" (dict "url" (printf "%s#readme" site.Params.source)) | safeHTML }}</p>
   </div>
 
   <input type="radio" name="child-os" id="child-windows">
   <label for="child-windows">Windows</label>
   <div class="panel">
     <h3>PowerShell</h3>
-    <p>Paste this into <strong>PowerShell</strong>. It installs the app for the
-      current user and starts it:</p>
+    <p>{{ T "child_powershell" | safeHTML }}</p>
     <pre><code>$dir = "$env:LOCALAPPDATA\Programs\ChildTimeKeeper"
 New-Item -ItemType Directory -Force $dir | Out-Null
 Invoke-WebRequest {{ $download }}ChildTimeKeeper-windows.exe -OutFile "$dir\ChildTimeKeeper.exe"
 Start-Process "$dir\ChildTimeKeeper.exe"</code></pre>
-    <h3>Download</h3>
-    <p>Download <a href="{{ $download }}ChildTimeKeeper-windows.exe">ChildTimeKeeper-windows.exe</a>,
-      move it to a folder where it can stay, and start it. The file is not
-      signed, so Windows may show “Windows protected your PC”: click
-      <em>More info</em>, then <em>Run anyway</em>.</p>
-    <p>Once it is set up, it starts at every login of this account.</p>
+    <h3>{{ T "child_download_title" }}</h3>
+    <p>{{ T "child_win_download" (dict "url" (printf "%sChildTimeKeeper-windows.exe" $download)) | safeHTML }}</p>
+    <p>{{ T "child_win_autostart" }}</p>
   </div>
 
   <input type="radio" name="child-os" id="child-macos">
   <label for="child-macos">macOS</label>
   <div class="panel">
-    <p>Download the disk image for your Mac's processor (Apple menu &rarr;
-      <em>About This Mac</em>: "Chip: Apple M&hellip;" is Apple silicon, "Processor:
-      Intel&hellip;" is Intel):</p>
+    <p>{{ T "child_mac_choose" | safeHTML }}</p>
     <p class="ways">
-      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-apple-silicon.dmg">Apple silicon (M1 and later)</a>
-      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-intel.dmg">Intel</a>
+      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-apple-silicon.dmg">{{ T "child_mac_apple" }}</a>
+      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-intel.dmg">{{ T "child_mac_intel" }}</a>
     </p>
     <ol>
-      <li>Open the disk image and drag <strong>Child Time Keeper</strong> onto
-        <strong>Applications</strong>.</li>
-      <li>Start it from Applications. The app is not signed by Apple, so macOS
-        says it can't check it. Open <em>System Settings &rarr; Privacy &amp;
-        Security</em>, scroll down and choose <strong>Open Anyway</strong>. This
-        is needed only once.</li>
-      <li>Set it up. From then on it starts at every login. Allow
-        <em>Accessibility</em> (for locking the screen) and the microphone (for
-        voice reminders) when macOS asks.</li>
+      <li>{{ T "child_mac_step1" | safeHTML }}</li>
+      <li>{{ T "child_mac_step2" | safeHTML }}</li>
+      <li>{{ T "child_mac_step3" | safeHTML }}</li>
     </ol>
-    <p>The macOS version is new and less tested than the others. Its files are
-      added to each release about half an hour after the other downloads.
-      Problems? Please <a href="{{ site.Params.source }}/issues/new/choose">report
-      them</a>.</p>
+    <p>{{ T "child_mac_note" (dict "url" (printf "%s/issues/new/choose" site.Params.source)) | safeHTML }}</p>
   </div>
 
   <input type="radio" name="child-os" id="child-android">
   <label for="child-android">Android</label>
   <div class="panel">
-    <p>The child app runs on computers only. There is no version for Android
-      phones and tablets; their own parental controls
-      (<a href="https://families.google/familylink/">Google Family Link</a>)
-      can limit the screen time there.</p>
+    <p>{{ T "child_android" | safeHTML }}</p>
   </div>
 
   <input type="radio" name="child-os" id="child-ios">
   <label for="child-ios">iOS</label>
   <div class="panel">
-    <p>The child app runs on computers only. On an iPhone or iPad, Apple's
-      <a href="https://support.apple.com/en-us/108806">Screen Time</a>
-      limits the screen time.</p>
+    <p>{{ T "child_ios" | safeHTML }}</p>
   </div>
 </div>
-<p class="muted">All files: <a href="{{ site.Params.source }}/releases/latest">latest release</a>{{ with hugo.Data.release.version }} ({{ . }}){{ end }}.</p>
+<p class="muted">{{ T "child_all_files" (dict "url" (printf "%s/releases/latest" site.Params.source)) | safeHTML }}{{ with hugo.Data.release.version }} ({{ . }}){{ end }}.</p>

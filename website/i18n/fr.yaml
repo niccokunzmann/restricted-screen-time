@@ -1,0 +1,82 @@
+# Textes des modèles du site web, en français. Mêmes clés que en.yaml.
+# Les valeurs peuvent contenir du HTML ; {{ .x }} est rempli par les modèles.
+
+# Header and footer
+language: "Langue"
+source: "Source"
+version: "Version"
+releases: "Versions publiées"
+source_code: "Code source"
+license: "Licence : AGPL-3.0"
+
+# Home page
+home_install_title: "Installer"
+home_install_text: "Deux applications sont nécessaires : <strong>Child Time Keeper</strong> sur l'ordinateur de l'enfant, et une <strong>application d'authentification</strong> sur le téléphone du parent."
+install_button: "Installer"
+
+# Install page: the child app
+child_flatpak_title: "Flatpak depuis ce site"
+child_flatpak_setup: 'Flatpak doit d''abord être installé. Le <a href="https://flatpak.org/setup/">guide d''installation officiel de Flatpak</a> explique comment faire pour chaque distribution Linux.'
+fp_add_repo: "Ajoutez le dépôt et installez l'app ; les mises à jour arrivent ensuite aussi avec <code>flatpak update</code> :"
+fp_software_center: "Ou avec la logithèque, comme sur Flathub :"
+fp_ref_explained: "Cela télécharge <code>{{ .file }}</code>. Ouvrez ce fichier : GNOME Logiciels ou KDE Discover installe l'app avec le dépôt et sa clé, et les mises à jour arrivent ensuite d'elles-mêmes. Le même fichier fonctionne dans un terminal :"
+fp_signed: 'Le dépôt est signé avec la clé <a href="{{ .url }}">child-time-keeper.gpg</a>, empreinte <code>{{ .fingerprint }}</code>. La même empreinte figure dans le <a href="{{ .readme }}">README sur GitHub</a>.'
+fp_no_key: "« Can't check signature: public key not found » ? Un ancien dépôt distant du même nom n'a pas de clé. Donnez-lui la clé, puis installez à nouveau :"
+fp_unsigned: "Ce dépôt n'est pas signé avec GPG : il est donc ajouté avec <code>--no-gpg-verify</code>."
+fp_start_once: "Lancez-la une fois depuis le menu des applications et configurez-la ; ensuite, elle démarre à chaque connexion sur ce compte."
+child_single_title: "Fichier unique"
+child_single_text: 'Téléchargez le paquet <a href="{{ .url }}">child-time-keeper.flatpak</a> et installez-le. L''app ne reçoit alors pas de mises à jour.'
+child_source_title: "Depuis le code source"
+child_source_text: 'Avec Python et <a href="https://docs.astral.sh/uv/">uv</a> : voir le <a href="{{ .url }}">README</a>.'
+child_powershell: "Collez ceci dans <strong>PowerShell</strong>. Cela installe l'app pour l'utilisateur actuel et la lance :"
+child_download_title: "Téléchargement"
+child_win_download: 'Téléchargez <a href="{{ .url }}">ChildTimeKeeper-windows.exe</a>, placez-le dans un dossier où il pourra rester, et lancez-le. Le fichier n''est pas signé, donc Windows peut afficher « Windows a protégé votre ordinateur » : cliquez sur <em>Informations complémentaires</em>, puis sur <em>Exécuter quand même</em>.'
+child_win_autostart: "Une fois configurée, l'app démarre à chaque connexion de ce compte."
+child_mac_choose: "Téléchargez l'image disque correspondant au processeur de votre Mac (menu Pomme &rarr; <em>À propos de ce Mac</em> : « Puce : Apple M&hellip; » signifie Apple silicon, « Processeur : Intel&hellip; » signifie Intel) :"
+child_mac_apple: "Apple silicon (M1 et ultérieurs)"
+child_mac_intel: "Intel"
+child_mac_step1: "Ouvrez l'image disque et faites glisser <strong>Child Time Keeper</strong> sur <strong>Applications</strong>."
+child_mac_step2: "Lancez-la depuis Applications. L'app n'est pas signée par Apple, donc macOS indique qu'il ne peut pas la vérifier. Ouvrez <em>Réglages Système &rarr; Confidentialité et sécurité</em>, faites défiler vers le bas et choisissez <strong>Ouvrir quand même</strong>. Ce n'est nécessaire qu'une seule fois."
+child_mac_step3: "Configurez-la. Ensuite, elle démarre à chaque connexion. Autorisez <em>Accessibilité</em> (pour verrouiller l'écran) et le micro (pour les rappels vocaux) quand macOS le demande."
+child_mac_note: 'La version macOS est récente et moins testée que les autres. Ses fichiers sont ajoutés à chaque version environ une demi-heure après les autres téléchargements. Un problème ? Merci de <a href="{{ .url }}">le signaler</a>.'
+child_android: 'L''app de l''enfant ne fonctionne que sur ordinateur. Il n''existe pas de version pour les téléphones et tablettes Android ; leur propre contrôle parental (<a href="https://families.google/familylink/">Google Family Link</a>) peut y limiter le temps d''écran.'
+child_ios: 'L''app de l''enfant ne fonctionne que sur ordinateur. Sur un iPhone ou un iPad, <a href="https://support.apple.com/108806">Temps d''écran</a> d''Apple limite le temps d''écran.'
+child_all_files: 'Tous les fichiers : <a href="{{ .url }}">dernière version</a>'
+
+# Install page: the parent app
+parent_license: "Licence : {{ .license }}."
+parent_stores: "Boutiques et outils :"
+
+# Gallery
+gallery_version: "Version {{ .version }} ({{ .date }})"
+gallery_link_step: "Lien vers cette étape"
+gallery_newest: "&larr; La version la plus récente"
+gallery_earlier: "Versions précédentes"
+
+# How it works: the presentation
+hiw_title: "Comment fonctionne Child Time Keeper"
+hiw_desc: "Un parent ouvre l'application d'authentification sur son téléphone et affiche le code de déverrouillage 482 913. Le parent donne le code à l'enfant. L'enfant le tape sur l'écran de verrouillage de l'ordinateur. L'ordinateur est déverrouillé pendant 30 minutes, puis il se verrouille à nouveau."
+hiw_homework: "Devoirs"
+hiw_minutes: "30 min"
+hiw_settings: "Réglages"
+hiw_phone: "Téléphone du parent"
+hiw_parent: "Parent"
+hiw_child: "Enfant"
+hiw_computer: "Ordinateur de l'enfant"
+hiw_later: "30 minutes plus tard"
+hiw_time_up: "Le temps est écoulé"
+hiw_enter_code: "Saisissez un code de déverrouillage"
+hiw_unlocked: "Déverrouillé"
+hiw_session: "Devoirs : 30 min"
+hiw_time_left: "Temps restant"
+hiw_step1: "Le parent ouvre l'application d'authentification."
+hiw_step2: "Le parent affiche le code de déverrouillage."
+hiw_step3: "Le parent donne le code à l'enfant."
+hiw_step4: "L'enfant tape le code."
+hiw_step5: "L'ordinateur est déverrouillé pour la durée de la session, ici 30 minutes."
+hiw_step6: "Quand le temps est écoulé, l'ordinateur se verrouille à nouveau."
+hiw_back: "Retour"
+hiw_next: "Suivant"
+hiw_pause: "Pause"
+hiw_play: "Lecture"
+hiw_go: "Étape {{ .n }}"

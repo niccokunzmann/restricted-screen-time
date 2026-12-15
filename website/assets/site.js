@@ -80,7 +80,7 @@ for (const fig of document.querySelectorAll(".hiw")) {
   function setPlaying(on) {
     clearInterval(timer);
     timer = on ? setInterval(() => show(step + 1), 4200) : null;
-    play.textContent = on ? "Pause" : "Play";
+    play.textContent = on ? play.dataset.pause : play.dataset.play;
     play.setAttribute("aria-pressed", String(!on));
     // Read the step aloud only when someone moves through it by hand.
     list.setAttribute("aria-live", on ? "off" : "polite");
@@ -97,3 +97,29 @@ for (const fig of document.querySelectorAll(".hiw")) {
   fig.classList.add("ready");
   setPlaying(!still);
 }
+
+// Language: on the first visit, show the site in the browser's language if
+// there is a translation; a choice in the language menu is remembered.
+(function () {
+  const KEY = "lang";
+  const page = document.documentElement.lang.slice(0, 2);
+  const links = {};
+  for (const l of document.querySelectorAll('link[rel="alternate"][hreflang]')) {
+    links[l.hreflang] = l.href;
+  }
+  for (const a of document.querySelectorAll(".lang a[data-lang]")) {
+    a.addEventListener("click", () => {
+      try { localStorage.setItem(KEY, a.dataset.lang); } catch (e) { /* private mode */ }
+    });
+  }
+  let chosen = null;
+  try { chosen = localStorage.getItem(KEY); } catch (e) { return; }
+  if (chosen) return;  // chosen before, or detected on an earlier visit
+  const wanted = (navigator.languages || [navigator.language || ""])
+    .map((l) => l.slice(0, 2).toLowerCase())
+    .find((l) => l === "en" || links[l]);
+  try { localStorage.setItem(KEY, wanted || page); } catch (e) { return; }
+  if (wanted && wanted !== page && links[wanted]) {
+    location.replace(links[wanted] + location.hash);
+  }
+})();

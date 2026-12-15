@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
   <meta name="description" content="{{ site.Params.description }}">
+  {{- /* The same page in the other languages, for search engines and for
+  site.js, which follows the browser's language on the first visit. */}}
+  {{- range .AllTranslations }}
+  <link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
+  {{- end }}
   <link rel="icon" href="{{ "icon.svg" | relURL }}" type="image/svg+xml">
   <link rel="icon" href="{{ "favicon-32.png" | relURL }}" type="image/png" sizes="32x32">
   <link rel="icon" href="{{ "favicon-192.png" | relURL }}" type="image/png" sizes="192x192">
@@ -24,17 +29,40 @@
     </a>
     <nav>
       {{ range (where (where site.Pages "Kind" "in" (slice "page" "section")) "Params.nav" "ne" false).ByWeight }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
-      <a href="{{ site.Params.source }}">Source</a>
+      <a href="{{ site.Params.source }}">{{ T "source" }}</a>
     </nav>
+    {{- /* Language menu: works without JavaScript; site.js remembers the choice. */}}
+    <details class="lang">
+      <summary aria-label="{{ T "language" }}" title="{{ T "language" }}">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/>
+          <path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>
+        </svg>
+        <span>{{ site.Language.Lang | upper }}</span>
+      </summary>
+      <ul>
+        {{- $page := . }}
+        {{- range site.Languages }}
+        {{- $lang := .Lang }}
+        {{- $target := site.Home }}
+        {{- range $page.AllTranslations }}{{ if eq .Language.Lang $lang }}{{ $target = . }}{{ end }}{{ end }}
+        {{- $href := $target.RelPermalink }}
+        {{- if ne $target.Language.Lang $lang }}{{ $href = (index (where site.Sites "Language.Lang" $lang) 0).Home.RelPermalink }}{{ end }}
+        <li><a href="{{ $href }}" hreflang="{{ $lang }}" lang="{{ $lang }}" data-lang="{{ $lang }}"
+               {{- if eq $lang site.Language.Lang }} aria-current="true"{{ end }}>{{ .LanguageName }}</a></li>
+        {{- end }}
+      </ul>
+    </details>
   </header>
   <main>
     {{ block "main" . }}{{ end }}
   </main>
   <footer>
-    {{ with hugo.Data.release.version }}Version {{ . }} · {{ end }}
-    <a href="{{ site.Params.source }}/releases">Releases</a> ·
-    <a href="{{ site.Params.source }}">Source code</a> ·
-    <a href="{{ site.Params.source }}/blob/main/LICENSE">License: AGPL-3.0</a>
+    {{ with hugo.Data.release.version }}{{ T "version" }} {{ . }} · {{ end }}
+    <a href="{{ site.Params.source }}/releases">{{ T "releases" }}</a> ·
+    <a href="{{ site.Params.source }}">{{ T "source_code" }}</a> ·
+    <a href="{{ site.Params.source }}/blob/main/LICENSE">{{ T "license" }}</a>
   </footer>
 </body>
 </html>
