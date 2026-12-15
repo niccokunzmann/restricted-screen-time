@@ -318,7 +318,14 @@ next login) or `flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeep
 
 
 **Reset:** Settings → **Reset app...** → **Reset now** deletes all settings,
-voice messages and the remaining time and starts the first setup again.
+voice messages and the remaining time and starts the first setup again. In
+a terminal, with the app stopped:
+
+```sh
+flatpak kill io.github.childtimekeeper.ChildTimeKeeper
+flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset   # asks first; --yes doesn't
+```
+
 Uninstalling does not reset the app: Flatpak keeps the settings in
 `~/.var/app/io.github.childtimekeeper.ChildTimeKeeper` unless you uninstall
 with `--delete-data` (see the rescue page).

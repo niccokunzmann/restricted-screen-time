@@ -70,18 +70,22 @@ In a terminal, or on the text console (see [Linux](#linux) above):
 
 ```
 flatpak kill io.github.childtimekeeper.ChildTimeKeeper
-rm -r ~/.var/app/io.github.childtimekeeper.ChildTimeKeeper
+flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset
 ```
 
-Then start the app again from the app menu, or log in again. To uninstall the
-app and delete its settings in one step instead:
+It asks you to type `reset` before it deletes anything. Then start the app
+again from the app menu, or log in again.
+
+The same by hand: `rm -r ~/.var/app/io.github.childtimekeeper.ChildTimeKeeper`
+deletes the settings folder. To uninstall the app and delete its settings in
+one step instead:
 
 ```
 flatpak uninstall --user --delete-data io.github.childtimekeeper.ChildTimeKeeper
 ```
 
-Installed without Flatpak (`make install`)? The settings are in
-`~/.config/child-time-keeper`.
+Installed without Flatpak (`make install`)? Run `child-time-keeper --reset`.
+The settings are in `~/.config/child-time-keeper`.
 
 ### Windows
 

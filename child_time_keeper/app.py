@@ -51,6 +51,7 @@ from .storage import (
     legacy_file,
     load_state,
     read_legacy,
+    reset_all,
     save_settings,
     save_state,
 )
@@ -1389,21 +1390,15 @@ class TimeKeeperApp(App):
         """Delete all settings and go back to the first setup (no restart)."""
         if self.settings_screen.recorder.recording:
             self.settings_screen.recorder.stop()
-        fresh, s = Settings(), self.settings
+        fresh, s = reset_all(), self.settings
         for field in Settings.model_fields:
             setattr(s, field, getattr(fresh, field))
-        save_settings(s)
-        legacy = legacy_file()
-        if legacy is not None:  # the first version's settings stay deleted too
-            legacy_done(legacy)
         self.undo.clear()
-        audio.delete_unused(set())
         ctrl = self.ctrl
         ctrl.remaining, ctrl.active_session, ctrl.wait_left = 0.0, None, 0.0
         ctrl.settings_saved()  # not registered any more: SETUP
         ctrl.close_settings()
         self.show_state()
-        log.warning("The app was reset; all settings were deleted.")
 
     def restart(self):
         """Run the newest installed version instead of this one."""

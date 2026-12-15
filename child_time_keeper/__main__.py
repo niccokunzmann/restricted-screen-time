@@ -2,12 +2,74 @@
 
 from __future__ import annotations
 
+import argparse
 import logging
 import os
 import sys
 
+APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 
-def main() -> int:
+
+def _arguments(argv: list[str] | None) -> argparse.Namespace:
+    from . import __version__
+
+    ap = argparse.ArgumentParser(
+        prog="child-time-keeper",
+        description="Blocks the computer when the screen time is over.",
+    )
+    ap.add_argument("--version", action="version", version=__version__)
+    ap.add_argument(
+        "--reset",
+        action="store_true",
+        help="delete all settings and start again with the first setup",
+    )
+    ap.add_argument("--yes", action="store_true", help="--reset without asking")
+    # Unknown options are ignored, as before there were any (some systems add
+    # their own when they start a program).
+    args, _unknown = ap.parse_known_args(argv)
+    return args
+
+
+def _reset(lock, yes: bool) -> int:
+    from filelock import Timeout
+
+    from .config import config_dir
+    from .storage import reset_all
+
+    try:
+        lock.acquire(timeout=0)
+    except Timeout:
+        print(
+            "Child Time Keeper is running. Stop it first, then reset:\n"
+            f"  flatpak kill {APP_ID}\n"
+            "(Without Flatpak, end the child-time-keeper process.)",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        if not yes:
+            print(
+                "This deletes all settings of Child Time Keeper on this computer: "
+                "the sessions, the settings code, the voice messages and the "
+                f"remaining time ({config_dir()}). The authenticator entries on "
+                "the phone stop working."
+            )
+            try:
+                answer = input("Type reset to continue: ")
+            except EOFError:
+                answer = ""
+            if answer.strip().lower() != "reset":
+                print("Nothing was changed.")
+                return 1
+        reset_all()
+        print("Done. The app starts with the first setup next time.")
+        return 0
+    finally:
+        lock.release()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _arguments(argv)
     from .config import config_dir
     from .storage import load_settings
 
@@ -28,6 +90,8 @@ def main() -> int:
 
     logging.getLogger(__name__).info("Child Time Keeper %s starting", __version__)
     lock = FileLock(cfg / ".instance.lock")
+    if args.reset:
+        return _reset(lock, args.yes)
     # After an update, the new version is started before the old one has quit.
     restarted = os.environ.pop("CTK_RESTARTED", None)
     try:

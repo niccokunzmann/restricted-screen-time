@@ -20,7 +20,7 @@ from pathlib import Path
 
 from yoyo import get_backend, read_migrations
 
-from .config import Settings, ValidationError, config_dir
+from .config import Settings, ValidationError, config_dir, voice_dir
 
 log = logging.getLogger(__name__)
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
@@ -223,3 +223,23 @@ def save_state(state: dict, path: Path | None = None) -> None:
     row["saved_at"] = row["saved_at"] or 0
     with connect(path) as conn:
         _insert(conn, "state", STATE_COLUMNS, row, id=1)
+
+
+# ---------------------------------------------------------------- reset
+
+
+def reset_all(path: Path | None = None) -> Settings:
+    """Delete everything the app keeps: settings, sessions, the settings code,
+    voice recordings and the runtime state. The first version's config.json is
+    marked as done, so it is not offered again. Returns the fresh settings."""
+    fresh = Settings()
+    save_settings(fresh, path)
+    save_state({"state": "setup"}, path)
+    legacy = legacy_file(path)
+    if legacy is not None:
+        legacy_done(legacy)
+    folder = voice_dir() if path is None else path.resolve().parent / "voice"
+    for wav in folder.glob("*.wav") if folder.is_dir() else ():
+        wav.unlink(missing_ok=True)
+    log.warning("The app was reset; all settings were deleted.")
+    return fresh

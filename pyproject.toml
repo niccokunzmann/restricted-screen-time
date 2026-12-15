@@ -94,6 +94,9 @@ extend-safe-fixes = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"child_time_keeper/__main__.py" = [
+    "T201",  # print: the command line (--reset) talks to the user
+]
 "tests/**" = [
     "FBT001",  # Boolean positional argument in function definition
     "FBT003",  # Boolean positional value in function call
