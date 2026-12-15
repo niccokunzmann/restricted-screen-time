@@ -185,6 +185,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      actions: read # to see that the upload is listed
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -235,6 +236,20 @@ jobs:
         if: steps.newer.outputs.deploy == 'true'
         with:
           path: website/public
+      # GitHub lists a new upload a little later; deploy-pages fails if it
+      # looks too early ("No artifacts named github-pages were found").
+      - name: Wait until the upload is listed
+        if: steps.newer.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 36); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              -q .total_count || echo 0)
+            if [ "$n" -gt 0 ]; then echo "Listed after $(( (i - 1) * 5 )) s"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::The upload is not listed after 3 minutes; trying anyway."
       - id: deploy
         if: steps.newer.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4

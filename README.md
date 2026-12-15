@@ -100,6 +100,13 @@ app starts blocked.
 Install page: <https://niccokunzmann.github.io/restricted-screen-time/>
 
 ```sh
+flatpak remote-add --user --if-not-exists child-time-keeper https://niccokunzmann.github.io/restricted-screen-time/child-time-keeper.flatpakrepo
+flatpak install --user child-time-keeper io.github.childtimekeeper.ChildTimeKeeper
+```
+
+Or in one command:
+
+```sh
 flatpak install --user https://niccokunzmann.github.io/restricted-screen-time/io.github.childtimekeeper.ChildTimeKeeper.flatpakref
 ```
 

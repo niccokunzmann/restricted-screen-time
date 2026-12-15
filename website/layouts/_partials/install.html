@@ -2,11 +2,12 @@
 {{- $repofile := printf "%s.flatpakrepo" site.Params.remoteName | absURL -}}
 {{- $remote := site.Params.remoteName -}}
 {{- if hugo.Data.release.gpg_key -}}
-<p>Install with one command:</p>
-<pre><code>flatpak install --user {{ $ref }}</code></pre>
-<p>Or add the repository first; updates then arrive with <code>flatpak update</code>:</p>
+<p>Add the repository and install the app; updates then also arrive with
+<code>flatpak update</code>:</p>
 <pre><code>flatpak remote-add --user --if-not-exists {{ $remote }} {{ $repofile }}
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
+<p>Or install with one command:</p>
+<pre><code>flatpak install --user {{ $ref }}</code></pre>
 {{- else -}}
 <p class="warn">This repository is not GPG signed, so it is added with <code>--no-gpg-verify</code>.</p>
 <pre><code>flatpak remote-add --user --if-not-exists flathub {{ site.Params.flathubRepo }}
