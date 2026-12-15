@@ -99,6 +99,9 @@ app starts blocked.
 
 ## Install (Linux, Flatpak)
 
+First, Flatpak must be installed: see the official
+[Flatpak setup guide](https://flatpak.org/setup/) for your distribution.
+
 Install page: <https://niccokunzmann.github.io/restricted-screen-time/>
 
 ```sh

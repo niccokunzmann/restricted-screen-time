@@ -11,6 +11,9 @@ without JavaScript (radio buttons); site.js only selects the visitor's OS. */ -}
 
   <div class="panel" id="panel-linux">
     <h3>Flatpak</h3>
+    <p>First, Flatpak must be installed. The official
+      <a href="https://flatpak.org/setup/">Flatpak setup guide</a> shows how,
+      for each Linux distribution.</p>
     {{ partial "install.html" . }}
     <p>Or download the single-file bundle
       <a href="{{ $download }}child-time-keeper.flatpak">child-time-keeper.flatpak</a>
