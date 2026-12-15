@@ -35,6 +35,67 @@ COMMAND = "child-time-keeper"  # "command" in the Flatpak manifest
 class Result:
     updated: bool
     message: str
+    failed: bool = False  # try again later
+
+
+# ---------------------------------------------------------------- network
+#
+# The desktop's network monitor portal says whether there is an internet
+# connection and whether it is metered: NetworkManager marks mobile data
+# (and hotspots of phones) as metered. Updates wait for an unmetered one.
+
+NETWORK_MONITOR = "org.freedesktop.portal.NetworkMonitor"
+FULL_CONNECTIVITY = 4
+
+
+@dataclass
+class Network:
+    available: bool | None = None  # None: unknown
+    metered: bool | None = None
+    connectivity: int | None = None  # 1 local, 2 limited, 3 captive portal, 4 full
+
+    def wait_reason(self) -> str | None:
+        """Why an automatic update should wait, or None to go ahead."""
+        if self.available is False or (
+            self.connectivity is not None and self.connectivity < FULL_CONNECTIVITY
+        ):
+            return "Waiting for an internet connection."
+        if self.metered:
+            return "Waiting for a connection without mobile data."
+        return None
+
+
+def network() -> Network:
+    """Ask the network monitor portal; unknown values stay None."""
+    from .system_actions import dbus_query
+
+    def ask(method: str):
+        return dbus_query(
+            "SESSION",
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            NETWORK_MONITOR,
+            method,
+        )[0]
+
+    try:
+        status = {key: value for key, (_sig, value) in ask("GetStatus").items()}
+        return Network(
+            status.get("available"), status.get("metered"), status.get("connectivity")
+        )
+    except Exception as exc:  # noqa: BLE001 - older portals have no GetStatus
+        log.debug("GetStatus: %s", exc)
+    net = Network()
+    for method, field in (
+        ("GetAvailable", "available"),
+        ("GetMetered", "metered"),
+        ("GetConnectivity", "connectivity"),
+    ):
+        try:
+            setattr(net, field, ask(method))
+        except Exception as exc:  # noqa: BLE001
+            log.debug("%s: %s", method, exc)
+    return net
 
 
 def available() -> bool:
@@ -73,10 +134,10 @@ def update(timeout: float = 900) -> Result:
             finally:
                 _call(conn, monitor, MONITOR, "Close", "", ())
     except TimeoutError:
-        return Result(False, "The update did not finish in time.")
+        return Result(False, "The update did not finish in time.", failed=True)
     except Exception as exc:
         log.exception("Update failed")
-        return Result(False, f"Could not check for updates: {exc}")
+        return Result(False, f"Could not check for updates: {exc}", failed=True)
 
 
 def _wait(conn, progress, deadline: float) -> Result:
@@ -90,7 +151,7 @@ def _wait(conn, progress, deadline: float) -> Result:
             return Result(True, "The new version is installed.")
         if status == STATUS_FAILED:
             reason = info.get("error_message") or info.get("error") or "unknown error"
-            return Result(False, f"The update failed: {reason}")
+            return Result(False, f"The update failed: {reason}", failed=True)
 
 
 # Carried over to the new version: the app's own settings (CTK_DRY_RUN,

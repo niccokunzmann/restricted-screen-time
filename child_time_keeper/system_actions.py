@@ -16,8 +16,35 @@ import os
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 log = logging.getLogger(__name__)
+
+
+# Why the current action failed, one entry per way that was tried:
+# (important, text). "Not available" entries are less important than a
+# refusal from the system.
+_errors: list[tuple[bool, str]] = []
+
+
+def failure_reason() -> str:
+    """A short, readable reason why the last action failed."""
+    important = [text for imp, text in _errors if imp]
+    return (important or [text for _imp, text in _errors] or ["unknown"])[0]
+
+
+def describe_error(exc: BaseException) -> str:
+    """The message of a D-Bus error with its name, or the exception text."""
+    name = getattr(exc, "name", None)
+    data = getattr(exc, "data", None)
+    if name and isinstance(data, tuple) and data and isinstance(data[0], str):
+        return f"{data[0]} ({name})"
+    return f"{type(exc).__name__}: {exc}"
 
 
 def dry_run() -> bool:
@@ -27,16 +54,21 @@ def dry_run() -> bool:
 def _run(cmd: list[str]) -> bool:
     if not shutil.which(cmd[0]):
         log.info("Not available: %s", cmd[0])
+        _errors.append((False, f"{cmd[0]} is not available"))
         return False
     try:
         # Fixed commands from this module, resolved on PATH like a shell would.
         result = subprocess.run(cmd, timeout=15, capture_output=True, check=False)  # noqa: S603
     except (OSError, subprocess.SubprocessError) as exc:
         log.warning("Failed: %s: %s", " ".join(cmd), exc)
+        _errors.append((True, f"{' '.join(cmd)}: {exc}"))
         return False
     if result.returncode:
         output = (result.stderr or result.stdout).decode(errors="replace").strip()
         log.warning("Failed (%s): %s: %s", result.returncode, " ".join(cmd), output)
+        _errors.append(
+            (True, output or f"{' '.join(cmd)} failed ({result.returncode})")
+        )
         return False
     log.info("Done: %s", " ".join(cmd))
     return True
@@ -79,28 +111,38 @@ def _dbus_call(
         dbus_query(bus, name, path, interface, method, signature, body)
     except ImportError:
         log.info("D-Bus is not available (jeepney is missing): %s", where)
+        _errors.append((False, "D-Bus is not available"))
         return False
     except Exception as exc:  # noqa: BLE001 - any D-Bus failure -> try next method
         log.warning("Failed: %s: %s: %s", where, type(exc).__name__, exc)
+        reason = describe_error(exc)
         if "Inhibitor" in str(exc):
-            _log_inhibitors()
+            blockers = _log_inhibitors()
+            if blockers:
+                reason += ". Blocked by: " + ", ".join(blockers)
+        # A desktop service that does not exist here is just not available.
+        unknown = "ServiceUnknown" in str(exc) or "UnknownMethod" in str(exc)
+        _errors.append((not unknown, reason))
         return False
     log.info("Done: %s", where)
     return True
 
 
-def _log_inhibitors() -> None:
-    """Name the programs that block standby, shutdown or restart."""
+def _log_inhibitors() -> list[str]:
+    """Log and name the programs that block standby, shutdown or restart."""
     try:
         rows = dbus_query("SYSTEM", *LOGIN1, "ListInhibitors")[0]
     except Exception as exc:  # noqa: BLE001
         log.warning("Could not list the inhibitors: %s", exc)
-        return
+        return []
+    blockers = []
     for what, who, why, mode, uid, pid in rows:
         if mode == "block":
             log.warning(
                 "Blocked by %r (pid %s, uid %s) for %s: %s", who, pid, uid, what, why
             )
+            blockers.append(f"{who} ({why})" if why else who)
+    return blockers
 
 
 LOGIN1 = (
@@ -108,73 +150,179 @@ LOGIN1 = (
     "/org/freedesktop/login1",
     "org.freedesktop.login1.Manager",
 )
+SESSION = "/org/freedesktop/login1/session/auto"
 
 
-def _linux_lock() -> bool:
-    attempts = [
-        lambda: _dbus_call(
+# ---------------------------------------------------------------- ways
+#
+# Each action has a list of ways to do it, tried in order until one is
+# accepted. A new desktop or system needs only one more line in WAYS below.
+
+
+class Way:
+    def run(self) -> bool:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class DBus(Way):
+    """A D-Bus method call. Needs the bus name in the Flatpak manifest."""
+
+    bus: str  # "SYSTEM" or "SESSION"
+    name: str
+    path: str
+    interface: str
+    method: str
+    signature: str | None = None
+    body: tuple = ()
+
+    def run(self) -> bool:
+        return _dbus_call(
+            self.bus,
+            self.name,
+            self.path,
+            self.interface,
+            self.method,
+            self.signature,
+            self.body,
+        )
+
+
+@dataclass(frozen=True)
+class Command(Way):
+    """A command line on the computer itself: inside the Flatpak through
+    ``flatpak-spawn --host``, so the sandbox's limits (for example AppArmor
+    rules for sandboxed programs) do not apply. ``$XDG_SESSION_ID`` is
+    replaced by this login session's id."""
+
+    args: tuple[str, ...]
+
+    def run(self) -> bool:
+        args = list(self.args)
+        if "$XDG_SESSION_ID" in args:
+            session_id = os.environ.get("XDG_SESSION_ID", "")
+            if not session_id:
+                _errors.append((False, "XDG_SESSION_ID is not set"))
+                return False
+            args = [session_id if a == "$XDG_SESSION_ID" else a for a in args]
+        if in_flatpak():
+            return _run(["flatpak-spawn", "--host", *args])
+        return _run(args)
+
+
+@dataclass(frozen=True)
+class Call(Way):
+    """A Python function (Windows API calls)."""
+
+    func: Callable[[], bool]
+    description: str
+
+    def run(self) -> bool:
+        try:
+            ok = bool(self.func())
+        except Exception as exc:  # noqa: BLE001 - try the next way
+            log.warning("Failed: %s: %s", self.description, exc)
+            _errors.append((True, f"{self.description}: {exc}"))
+            return False
+        if ok:
+            log.info("Done: %s", self.description)
+        else:
+            log.warning("Failed: %s", self.description)
+            _errors.append((True, f"{self.description} was refused"))
+        return ok
+
+
+def in_flatpak() -> bool:
+    return bool(os.environ.get("FLATPAK_ID")) or Path("/.flatpak-info").exists()
+
+
+def _login1(method: str) -> DBus:
+    return DBus("SYSTEM", *LOGIN1, method, "b", (False,))
+
+
+def _xfce_session(method: str, signature: str | None = None, body=()) -> DBus:
+    return DBus(
+        "SESSION",
+        "org.xfce.SessionManager",
+        "/org/xfce/SessionManager",
+        "org.xfce.Session.Manager",
+        method,
+        signature,
+        body,
+    )
+
+
+def _gnome_session(method: str, signature: str | None = None, body=()) -> DBus:
+    return DBus(
+        "SESSION",
+        "org.gnome.SessionManager",
+        "/org/gnome/SessionManager",
+        "org.gnome.SessionManager",
+        method,
+        signature,
+        body,
+    )
+
+
+def _kde_shutdown(method: str) -> DBus:
+    return DBus("SESSION", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", method)
+
+
+LINUX: dict[str, list[Way]] = {
+    "lock": [
+        DBus(
             "SESSION",
             "org.freedesktop.ScreenSaver",
             "/org/freedesktop/ScreenSaver",
             "org.freedesktop.ScreenSaver",
             "Lock",
         ),
-        lambda: _dbus_call(
+        DBus(
             "SESSION",
             "org.gnome.ScreenSaver",
             "/org/gnome/ScreenSaver",
             "org.gnome.ScreenSaver",
             "Lock",
         ),
-        lambda: _dbus_call(
-            "SYSTEM",
-            "org.freedesktop.login1",
-            "/org/freedesktop/login1/session/auto",
-            "org.freedesktop.login1.Session",
-            "Lock",
-        ),
-        lambda: _run(["loginctl", "lock-session"]),
-        lambda: _run(["xdg-screensaver", "lock"]),
-    ]
-    return any(a() for a in attempts)
-
-
-def _linux_suspend() -> bool:
-    return _dbus_call("SYSTEM", *LOGIN1, "Suspend", "b", (False,)) or _run(
-        ["systemctl", "suspend"]
-    )
-
-
-def _linux_shutdown() -> bool:
-    return _dbus_call("SYSTEM", *LOGIN1, "PowerOff", "b", (False,)) or _run(
-        ["systemctl", "poweroff"]
-    )
-
-
-def _linux_restart() -> bool:
-    return _dbus_call("SYSTEM", *LOGIN1, "Reboot", "b", (False,)) or _run(
-        ["systemctl", "reboot"]
-    )
-
-
-def _linux_logout() -> bool:
-    session_id = os.environ.get("XDG_SESSION_ID", "")
-    attempts = [
-        # GNOME, Budgie, Cinnamon (1 = without asking)
-        lambda: _dbus_call(
+        DBus("SYSTEM", LOGIN1[0], SESSION, "org.freedesktop.login1.Session", "Lock"),
+        Command(("loginctl", "lock-session")),
+        Command(("xdg-screensaver", "lock")),
+        Command(("dm-tool", "lock")),  # LightDM
+    ],
+    "suspend": [
+        _login1("Suspend"),
+        # KDE Plasma (PowerDevil), Xfce
+        DBus(
             "SESSION",
-            "org.gnome.SessionManager",
-            "/org/gnome/SessionManager",
-            "org.gnome.SessionManager",
-            "Logout",
-            "u",
-            (1,),
+            "org.freedesktop.PowerManagement",
+            "/org/freedesktop/PowerManagement",
+            "org.freedesktop.PowerManagement",
+            "Suspend",
         ),
-        # KDE Plasma 6 and 5
-        lambda: _dbus_call(
-            "SESSION", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", "logout"
-        ),
-        lambda: _dbus_call(
+        _xfce_session("Suspend"),
+        Command(("systemctl", "suspend")),
+        Command(("loginctl", "suspend")),
+    ],
+    "shutdown": [
+        _login1("PowerOff"),
+        _gnome_session("RequestShutdown"),  # GNOME, Budgie, Cinnamon
+        _kde_shutdown("logoutAndShutdown"),
+        _xfce_session("Shutdown", "b", (True,)),
+        Command(("systemctl", "poweroff")),
+        Command(("loginctl", "poweroff")),
+    ],
+    "restart": [
+        _login1("Reboot"),
+        _gnome_session("RequestReboot"),
+        _kde_shutdown("logoutAndReboot"),
+        _xfce_session("Restart", "b", (True,)),
+        Command(("systemctl", "reboot")),
+        Command(("loginctl", "reboot")),
+    ],
+    "logout": [
+        _gnome_session("Logout", "u", (1,)),  # 1 = without asking
+        _kde_shutdown("logout"),  # Plasma 6
+        DBus(  # Plasma 5
             "SESSION",
             "org.kde.ksmserver",
             "/KSMServer",
@@ -183,125 +331,102 @@ def _linux_logout() -> bool:
             "iii",
             (0, 0, 0),
         ),
-        # Xfce (no dialog, allow saving)
-        lambda: _dbus_call(
-            "SESSION",
-            "org.xfce.SessionManager",
-            "/org/xfce/SessionManager",
-            "org.xfce.Session.Manager",
-            "Logout",
-            "bb",
-            (False, True),
+        _xfce_session("Logout", "bb", (False, True)),  # no dialog, allow saving
+        DBus(
+            "SYSTEM", LOGIN1[0], SESSION, "org.freedesktop.login1.Session", "Terminate"
         ),
-        # Any desktop: end the login session.
-        lambda: _dbus_call(
-            "SYSTEM",
-            "org.freedesktop.login1",
-            "/org/freedesktop/login1/session/auto",
-            "org.freedesktop.login1.Session",
-            "Terminate",
-        ),
-        lambda: (
-            bool(session_id) and _run(["loginctl", "terminate-session", session_id])
-        ),
-    ]
-    return any(a() for a in attempts)
+        Command(("loginctl", "terminate-session", "$XDG_SESSION_ID")),
+        Command(("gnome-session-quit", "--logout", "--no-prompt")),
+        Command(("xfce4-session-logout", "--logout")),
+    ],
+}
 
 
 # ---------------------------------------------------------------- Windows
 
 
 def _win_lock() -> bool:
-    try:
-        import ctypes
+    import ctypes
 
-        return bool(ctypes.windll.user32.LockWorkStation())
-    except Exception:  # noqa: BLE001
-        return _run(["rundll32.exe", "user32.dll,LockWorkStation"])
+    return bool(ctypes.windll.user32.LockWorkStation())
 
 
 def _win_suspend() -> bool:
-    try:
-        import ctypes
+    import ctypes
 
-        hibernate = force = disable_wake_events = False
-        return bool(
-            ctypes.windll.powrprof.SetSuspendState(
-                hibernate, force, disable_wake_events
-            )
-        )
-    except Exception:  # noqa: BLE001
-        return _run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
-
-
-def _win_shutdown() -> bool:
-    return _run(["shutdown", "/s", "/t", "0"])
-
-
-def _win_restart() -> bool:
-    return _run(["shutdown", "/r", "/t", "0"])
+    hibernate = force = disable_wake_events = False
+    return bool(
+        ctypes.windll.powrprof.SetSuspendState(hibernate, force, disable_wake_events)
+    )
 
 
 def _win_logout() -> bool:
-    return _run(["shutdown", "/l"])
+    import ctypes
+
+    ewx_logoff = 0
+    return bool(ctypes.windll.user32.ExitWindowsEx(ewx_logoff, 0))
+
+
+def _powershell(script: str) -> Command:
+    return Command(("powershell", "-NoProfile", "-NonInteractive", "-Command", script))
+
+
+WINDOWS: dict[str, list[Way]] = {
+    "lock": [
+        Call(_win_lock, "LockWorkStation"),
+        Command(("rundll32.exe", "user32.dll,LockWorkStation")),
+    ],
+    "suspend": [
+        Call(_win_suspend, "SetSuspendState"),
+        _powershell(
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "[System.Windows.Forms.Application]::SetSuspendState("
+            "'Suspend', $false, $false)"
+        ),
+    ],
+    "shutdown": [
+        Command(("shutdown", "/s", "/t", "0")),
+        _powershell("Stop-Computer -Force"),
+    ],
+    "restart": [
+        Command(("shutdown", "/r", "/t", "0")),
+        _powershell("Restart-Computer -Force"),
+    ],
+    "logout": [
+        Command(("shutdown", "/l")),
+        Call(_win_logout, "ExitWindowsEx"),
+    ],
+}
 
 
 # ---------------------------------------------------------------- macOS
 
 
-def _mac_lock() -> bool:
-    return _run(
-        [
-            "osascript",
-            "-e",
-            (
-                'tell application "System Events" to keystroke "q" '
-                "using {control down, command down}"
-            ),
-        ]
-    ) or _run(["pmset", "displaysleepnow"])
+def _osascript(script: str) -> Command:
+    return Command(("osascript", "-e", script))
 
 
-def _mac_suspend() -> bool:
-    return _run(["pmset", "sleepnow"])
-
-
-def _mac_shutdown() -> bool:
-    return _run(["osascript", "-e", 'tell application "System Events" to shut down'])
-
-
-def _mac_restart() -> bool:
-    return _run(["osascript", "-e", 'tell application "System Events" to restart'])
-
-
-def _mac_logout() -> bool:
-    return _run(["osascript", "-e", 'tell application "System Events" to log out'])
+MACOS: dict[str, list[Way]] = {
+    "lock": [
+        _osascript(
+            'tell application "System Events" to keystroke "q" '
+            "using {control down, command down}"
+        ),
+        Command(("pmset", "displaysleepnow")),
+    ],
+    "suspend": [Command(("pmset", "sleepnow"))],
+    "shutdown": [_osascript('tell application "System Events" to shut down')],
+    "restart": [_osascript('tell application "System Events" to restart')],
+    "logout": [_osascript('tell application "System Events" to log out')],
+}
 
 
 # ---------------------------------------------------------------- API
 
-_TABLE = {
-    "linux": {
-        "lock": _linux_lock,
-        "suspend": _linux_suspend,
-        "logout": _linux_logout,
-        "restart": _linux_restart,
-        "shutdown": _linux_shutdown,
-    },
-    "win32": {
-        "lock": _win_lock,
-        "suspend": _win_suspend,
-        "logout": _win_logout,
-        "restart": _win_restart,
-        "shutdown": _win_shutdown,
-    },
-    "darwin": {
-        "lock": _mac_lock,
-        "suspend": _mac_suspend,
-        "logout": _mac_logout,
-        "restart": _mac_restart,
-        "shutdown": _mac_shutdown,
-    },
+WAYS: dict[str, dict[str, list[Way]]] = {
+    "linux": LINUX,
+    "win32": WINDOWS,
+    "darwin": MACOS,
 }
 
 
@@ -315,14 +440,16 @@ def perform(action: str) -> bool:
     platform = (
         "linux" if sys.platform.startswith(("linux", "freebsd")) else sys.platform
     )
-    func = _TABLE.get(platform, {}).get(action)
-    if func is None:
+    ways = WAYS.get(platform, {}).get(action)
+    if not ways:
         log.error("Action %r is not supported on %s", action, sys.platform)
+        _errors[:] = [(True, f"not supported on {sys.platform}")]
         return False
     log.info("Action %r: starting", action)
-    ok = func()
+    _errors.clear()
+    ok = any(way.run() for way in ways)
     if ok:
         log.info("Action %r: accepted by the system", action)
     else:
-        log.error("Action %r failed: every way to do it was refused", action)
+        log.error("Action %r failed: %s", action, failure_reason())
     return ok

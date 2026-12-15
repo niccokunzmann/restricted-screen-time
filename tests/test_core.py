@@ -318,7 +318,7 @@ def test_every_action_exists_on_every_platform():
 
     real = set(BLOCK_ACTIONS) - {"none"}
     assert set(BLOCK_ACTION_NOUNS) == real
-    for platform, table in system_actions._TABLE.items():
+    for platform, table in system_actions.WAYS.items():
         assert set(table) == real, platform
 
 

@@ -156,6 +156,15 @@ flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg child-time-
 | Fullscreen and always on top | `--socket=x11` (works on X11 and through XWayland) |
 | Voice messages | `--socket=pulseaudio` |
 | Export / import the settings | `--filesystem=xdg-download` |
+| Standby / shut down / restart / log out when logind refuses the sandbox (for example Ubuntu's AppArmor) | the desktop's session manager (`org.gnome.SessionManager`, `org.kde.Shutdown`, `org.freedesktop.PowerManagement`, `org.xfce.SessionManager`), then `systemctl` / `loginctl` on the computer itself through `--talk-name=org.freedesktop.Flatpak` (`flatpak-spawn --host`). This lets the app run commands outside its sandbox. |
+| Updates only without mobile data | `--share=network`, only so the network monitor portal answers |
+
+Each action has a list of ways to do it, tried in order until one works:
+`LINUX`, `WINDOWS` and `MACOS` in
+[child_time_keeper/system_actions.py](child_time_keeper/system_actions.py).
+For another desktop or system, add a line there (and for a new D-Bus name the
+permission in the Flatpak manifest; a test checks this). When every way fails,
+the lock screen shows the reason below the countdown.
 
 ### Updates
 
@@ -163,7 +172,11 @@ The Flatpak updates itself: at every start it asks Flatpak to install a newer
 version from the repository it was installed from, and then restarts into it
 (not during the first setup, not while the settings or QR codes are shown:
 the restart waits until they are closed). **Settings → Updates** shows the version
-and can check now. This uses the Flatpak portal
+and can check now. Updates wait patiently for an internet connection that is
+not mobile data (NetworkManager marks mobile data and phone hotspots as
+metered) and look again every minute until there is one. A failed update is
+tried again after 1, 2, 5, 10, 30 and then every 60 minutes, and the app
+looks for a new version again every 6 hours. This uses the Flatpak portal
 (`org.freedesktop.portal.Flatpak`), so it needs no extra permission. Flatpak
 refuses such an update if the new version needs more permissions; then
 `flatpak update` or the software center installs it. The single-file bundle

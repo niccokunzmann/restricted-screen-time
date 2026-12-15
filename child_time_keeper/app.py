@@ -97,6 +97,11 @@ WINDOW_SIZE = (1000, 760)
 ACTION_RETRY_SECONDS = 10  # after a failed lock / standby / ...
 # An accepted standby request that did not lead to standby within this time
 # counts as failed (only where standby can be noticed, see sleepwatch.py).
+# Updates: look for a connection without mobile data this often, retry a
+# failed update after these waits, and look for a new version again daily.
+UPDATE_NETWORK_POLL_SECONDS = 60
+UPDATE_RETRY_SECONDS = (60, 120, 300, 600, 1800, 3600)
+UPDATE_AGAIN_SECONDS = 6 * 3600
 STANDBY_CHECK_SECONDS = 20
 # While the lock screen lacks the keyboard, ask for it again this often.
 FOCUS_RETRY_SECONDS = 1.0
@@ -598,6 +603,8 @@ class BlockScreen(Screen):
         self.message = label("", 16, DANGER, halign="center")
         self.timer = label("", 56, DANGER, bold=True, halign="center", height=80)
         self.timer_action = label("", 20, DANGER, halign="center", height=30)
+        # Why the standby, shutdown, ... did not work.
+        self.action_error = label("", 15, DANGER, halign="center")
         for w in (
             self.title,
             self.subtitle,
@@ -605,6 +612,7 @@ class BlockScreen(Screen):
             self.message,
             self.timer,
             self.timer_action,
+            self.action_error,
         ):
             box.add_widget(w)
         anchor.add_widget(box)
@@ -680,6 +688,7 @@ class BlockScreen(Screen):
         )
         self.code_in.text = ""
         self.message.text = ""
+        self.action_error.text = ""
         self.close_menu()
 
     def on_enter(self, *_):
@@ -1432,6 +1441,7 @@ class TimeKeeperApp(App):
         self._focus_asked = 0.0
         self.updating = False
         self.update_result: updates.Result | None = None
+        self._update_failures = 0
         self.restart_pending = False
         self.undo = UndoStack()
 
@@ -1460,23 +1470,55 @@ class TimeKeeperApp(App):
 
     # ---- updates (Flatpak) ----------------------------------------------
     def check_for_updates(self, automatic: bool = False):
+        """Install an update. Automatic checks wait for an internet connection
+        without mobile data, try again after a failure, and look again later."""
         if self.updating:
             return
         self.updating = True
+        Clock.unschedule(self._automatic_update)
+        self.settings_screen.show_update_state()
 
         def work():
+            if automatic:
+                reason = updates.network().wait_reason()
+                if reason:
+                    Clock.schedule_once(lambda _dt: self._update_waits(reason))
+                    return
             result = updates.update()
             Clock.schedule_once(lambda _dt: self._update_done(result, automatic))
 
         threading.Thread(target=work, daemon=True).start()
 
+    def _automatic_update(self, *_):
+        self.check_for_updates(automatic=True)
+
+    def _update_waits(self, reason: str):
+        self.updating = False
+        if self.update_result is None or self.update_result.message != reason:
+            log.info("Update check: %s", reason)
+        self.update_result = updates.Result(False, reason)
+        Clock.schedule_once(self._automatic_update, UPDATE_NETWORK_POLL_SECONDS)
+        self.settings_screen.show_update_state()
+
     def _update_done(self, result: updates.Result, automatic: bool):
         self.updating = False
         self.update_result = result
         log.info("Update check: %s", result.message)
-        if result.updated and automatic:
-            # Restart when nobody is setting up the app (see _tick).
-            self.restart_pending = True
+        if result.updated:
+            self._update_failures = 0
+            if automatic:
+                # Restart when nobody is setting up the app (see _tick).
+                self.restart_pending = True
+        elif result.failed:
+            delay = UPDATE_RETRY_SECONDS[
+                min(self._update_failures, len(UPDATE_RETRY_SECONDS) - 1)
+            ]
+            self._update_failures += 1
+            log.info("Trying the update again in %s s", delay)
+            Clock.schedule_once(self._automatic_update, delay)
+        else:
+            self._update_failures = 0
+            Clock.schedule_once(self._automatic_update, UPDATE_AGAIN_SECONDS)
         self.settings_screen.show_update_state()
 
     def safe_to_restart(self) -> bool:
@@ -1543,28 +1585,34 @@ class TimeKeeperApp(App):
             finally:
                 self._action_running = False
                 if not ok:
-                    self._action_failed(action, retry)
-                elif action == "suspend":
-                    self._expect_standby(retry)
+                    self._action_failed(action, retry, system_actions.failure_reason())
+                else:
+                    self._action_done(action, retry)
 
         self._action_running = True
         threading.Thread(target=work, daemon=True).start()
 
     @mainthread
-    def _action_failed(self, action, retry: bool):
+    def _action_failed(self, action, retry: bool, reason: str = ""):
         noun = BLOCK_ACTION_NOUNS.get(action, action)
+        why = f"\n{reason}" if reason else ""
         if not retry or self.ctrl.state != BLOCKING:
-            self.block.message.text = f"The {noun} did not work."
+            self.block.action_error.text = f"The {noun} did not work.{why}"
             return
         log.warning("%s failed; trying again in %s s", action, ACTION_RETRY_SECONDS)
-        self.block.message.text = (
-            f"The {noun} did not work. Trying again in {ACTION_RETRY_SECONDS} s."
+        self.block.action_error.text = (
+            f"The {noun} did not work. Trying again in {ACTION_RETRY_SECONDS} s.{why}"
         )
         Clock.schedule_once(
             lambda _dt: self._retry_action(action), ACTION_RETRY_SECONDS
         )
 
     @mainthread
+    def _action_done(self, action, retry: bool):
+        self.block.action_error.text = ""
+        if action == "suspend":
+            self._expect_standby(retry)
+
     def _expect_standby(self, retry: bool):
         if self.sleepwatch.supported and not system_actions.dry_run():
             self._standby_retry = retry
@@ -1576,7 +1624,7 @@ class TimeKeeperApp(App):
         if slept:
             log.info("The computer was in standby for %.0f s", slept)
             self._standby_due = None
-            self.block.message.text = ""
+            self.block.action_error.text = ""
             if self.ctrl.state == BLOCKING:
                 # After waking up, the child has the whole grace period to get
                 # a code: never straight back to standby.
@@ -1588,7 +1636,11 @@ class TimeKeeperApp(App):
                 "within %s s",
                 STANDBY_CHECK_SECONDS,
             )
-            self._action_failed("suspend", self._standby_retry)
+            self._action_failed(
+                "suspend",
+                self._standby_retry,
+                "The system accepted the standby, but the computer stayed on.",
+            )
 
     def _retry_action(self, action):
         ctrl = self.ctrl
@@ -1597,7 +1649,7 @@ class TimeKeeperApp(App):
         if ctrl.state != BLOCKING or ctrl.settings_open or ctrl.timer_visible:
             return
         if self.settings.block_action == action:
-            self.block.message.text = ""
+            self.block.action_error.text = ""
             # Like the countdown: after waking up, the child has the whole
             # grace period again.
             ctrl.grace_left = float(self.settings.grace_seconds)

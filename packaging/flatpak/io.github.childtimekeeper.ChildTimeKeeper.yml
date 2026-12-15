@@ -8,6 +8,9 @@ finish-args:
   # app keep itself fullscreen and on top; native Wayland forbids that.
   - --socket=x11
   - --share=ipc
+  # Only so the network monitor portal answers: updates wait for an internet
+  # connection that is not mobile data. (Flatpak downloads the update.)
+  - --share=network
   - --device=dri
   # Voice messages: recording and playback
   - --socket=pulseaudio
@@ -16,11 +19,18 @@ finish-args:
   # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
   - --talk-name=org.freedesktop.ScreenSaver
   - --talk-name=org.gnome.ScreenSaver
-  # Log out through the desktop's session manager (GNOME, KDE, Xfce)
+  # Standby / log out / restart / shutdown through the desktop when
+  # systemd-logind refuses the sandbox (GNOME, KDE, Xfce)
   - --talk-name=org.gnome.SessionManager
   - --talk-name=org.kde.Shutdown
   - --talk-name=org.kde.ksmserver
   - --talk-name=org.xfce.SessionManager
+  - --talk-name=org.freedesktop.PowerManagement
+  # Last resort: systemctl / loginctl on the computer itself (flatpak-spawn
+  # --host), for systems that refuse D-Bus calls from sandboxed apps, for
+  # example Ubuntu's AppArmor rules. This lets the app run commands outside
+  # its sandbox.
+  - --talk-name=org.freedesktop.Flatpak
   # Export and import the settings file (to use them on another computer)
   - --filesystem=xdg-download
   # Register itself to start at login (~/.config/autostart)
