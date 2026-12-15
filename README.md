@@ -2,8 +2,7 @@
 
 **Website and downloads: <https://child-time-keeper.quelltext.eu/>**
 
-A screen-time keeper for Linux and Windows (macOS builds are paused for
-now). It starts at login and
+A screen-time keeper for Linux, Windows and macOS. It starts at login and
 blocks the computer when the allowed time is used up. A parent unlocks it with
 a 6-digit code from an authenticator app (Google Authenticator, Microsoft
 Authenticator, Aegis, FreeOTP, 2FAS, ...). A second, different code opens the
@@ -209,11 +208,19 @@ Needs [uv](https://docs.astral.sh/uv/). Recording voice messages needs PortAudio
 ## Windows and macOS
 
 CI builds `ChildTimeKeeper-windows.exe` with PyInstaller and attaches it to
-each GitHub release. macOS builds are paused for now: the PyInstaller spec
-still supports macOS, and `.github/workflows/build.yml` says how to turn the
-build back on. Autostart uses the
-`HKCU\...\Run` registry key or a LaunchAgent. On macOS, allow microphone access
-for voice messages, and Accessibility access for the lock shortcut.
+each GitHub release.
+
+macOS has two disk images, because an Apple silicon build doesn't start on an
+Intel Mac: `ChildTimeKeeper-macos-apple-silicon.dmg` and
+`ChildTimeKeeper-macos-intel.dmg`. They take long to build, so the `macos` job
+starts only after the website is published and then adds them to the release.
+To build one on a Mac: `packaging/macos/build.sh` (needs uv). The app is signed
+ad hoc, not with an Apple Developer ID, so macOS asks once to allow it under
+System Settings > Privacy & Security > Open Anyway.
+
+Autostart uses the `HKCU\...\Run` registry key or a LaunchAgent. On macOS,
+allow microphone access for voice messages, and Accessibility access for the
+lock shortcut.
 
 ## Development
 

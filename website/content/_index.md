@@ -24,4 +24,4 @@ connection needed.
   out, restart or shut down.
 - **Voice reminders** recorded by a parent, played before the lock.
 
-Runs on Linux and Windows (macOS is paused for now). [Install](install/) it, see [how it works](how-it-works/), or, if locked out, the [rescue](rescue/) page.
+Runs on Linux, Windows and macOS. [Install](install/) it, see [how it works](how-it-works/), or, if locked out, the [rescue](rescue/) page.

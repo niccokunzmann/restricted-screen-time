@@ -41,14 +41,28 @@ Start-Process "$dir\ChildTimeKeeper.exe"</code></pre>
   <input type="radio" name="child-os" id="child-macos">
   <label for="child-macos">macOS</label>
   <div class="panel">
-    {{- /* macOS builds are paused. The install steps were: curl -L -o
-    /tmp/ChildTimeKeeper-macos.zip {download}ChildTimeKeeper-macos.zip; ditto -x
-    -k ... ~/Applications; open ~/Applications/ChildTimeKeeper.app; then
-    Gatekeeper "Open Anyway", microphone and Accessibility access. */ -}}
-    <p>There is no macOS version at the moment. Builds for macOS are paused
-      for now.</p>
-    <p>If you know Python, you can run it from the
-      <a href="{{ site.Params.source }}">source code</a>.</p>
+    <p>Download the disk image for your Mac's processor (Apple menu &rarr;
+      <em>About This Mac</em>: "Chip: Apple M&hellip;" is Apple silicon, "Processor:
+      Intel&hellip;" is Intel):</p>
+    <p class="ways">
+      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-apple-silicon.dmg">Apple silicon (M1 and later)</a>
+      <a class="way" href="{{ $download }}ChildTimeKeeper-macos-intel.dmg">Intel</a>
+    </p>
+    <ol>
+      <li>Open the disk image and drag <strong>Child Time Keeper</strong> onto
+        <strong>Applications</strong>.</li>
+      <li>Start it from Applications. The app is not signed by Apple, so macOS
+        says it can't check it. Open <em>System Settings &rarr; Privacy &amp;
+        Security</em>, scroll down and choose <strong>Open Anyway</strong>. This
+        is needed only once.</li>
+      <li>Set it up. From then on it starts at every login. Allow
+        <em>Accessibility</em> (for locking the screen) and the microphone (for
+        voice reminders) when macOS asks.</li>
+    </ol>
+    <p>The macOS version is new and less tested than the others. Its files are
+      added to each release about half an hour after the other downloads.
+      Problems? Please <a href="{{ site.Params.source }}/issues/new/choose">report
+      them</a>.</p>
   </div>
 
   <input type="radio" name="child-os" id="child-android">

@@ -118,11 +118,7 @@ jobs:
         include:
           - os: windows-latest
             out: ChildTimeKeeper-windows.exe
-          # macOS is paused for now. To build it again, add
-          #   - os: macos-latest
-          #     out: ChildTimeKeeper-macos.zip
-          # and the packaging step:
-          #   ditto -c -k --keepParent dist/ChildTimeKeeper.app ${{ matrix.out }}
+          # macOS: see the job "macos" at the end; it runs after the website.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -253,3 +249,47 @@ jobs:
       - id: deploy
         if: steps.newer.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
+
+  macos:
+    # macOS builds take long, so they never hold up the release or the
+    # website: they start after the website is published and then add their
+    # disk images to the GitHub release. "Run workflow" (manual) builds them
+    # as a check without releasing. Apple silicon and Intel need separate
+    # builds (an Apple silicon build doesn't start on an Intel Mac).
+    if: >-
+      always() && (needs.pages.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.test.result == 'success'))
+    needs: [test, pages]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest # Apple silicon (arm64)
+            out: ChildTimeKeeper-macos-apple-silicon.dmg
+          - os: macos-15-intel # Intel (x86_64)
+            out: ChildTimeKeeper-macos-intel.dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: write # to add the files to the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --group build
+      - name: Tests
+        env:
+          SDL_VIDEODRIVER: offscreen
+        run: uv run --frozen pytest -q
+      - name: Build the app and the disk image
+        run: packaging/macos/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ runner.arch }}
+          path: ${{ matrix.out }}
+          compression-level: 0
+      - name: Add to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.out }}" --clobber

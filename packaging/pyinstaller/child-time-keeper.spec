@@ -43,13 +43,25 @@ a = Analysis(
 pyz = PYZ(a.pure)
 
 if sys.platform == "darwin":
+    # packaging/macos/build.sh makes the icon and the .dmg around this.
+    sys.path.insert(0, ROOT)
+    from child_time_keeper import __version__
+
+    icon = os.path.join(ROOT, "build", "macos", "ChildTimeKeeper.icns")
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ChildTimeKeeper",
               console=False)
     coll = COLLECT(exe, a.binaries, a.datas, name="ChildTimeKeeper")
-    app = BUNDLE(coll, name="ChildTimeKeeper.app",
+    app = BUNDLE(coll, name="Child Time Keeper.app",
+                 icon=icon if os.path.exists(icon) else None,
+                 version=__version__,
                  bundle_identifier="io.github.childtimekeeper.ChildTimeKeeper",
-                 info_plist={"NSMicrophoneUsageDescription":
-                             "Record voice reminders for the time limit."})
+                 info_plist={
+                     "CFBundleDisplayName": "Child Time Keeper",
+                     "CFBundleShortVersionString": __version__,
+                     "NSHighResolutionCapable": True,
+                     "NSMicrophoneUsageDescription":
+                         "Record voice reminders for the time limit.",
+                 })
 else:
     exe = EXE(pyz, a.scripts, a.binaries, a.datas, *extra_trees,
               name="ChildTimeKeeper", console=False)

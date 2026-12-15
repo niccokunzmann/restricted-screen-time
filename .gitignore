@@ -17,3 +17,4 @@ website/.hugo_build.lock
 website/resources/_gen/
 /.prompts/
 *private.asc
+*.dmg
