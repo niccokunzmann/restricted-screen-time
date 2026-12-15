@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from kivy.graphics import Color, Rectangle
+from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
 from kivy.metrics import dp, sp
 from kivy.properties import NumericProperty, StringProperty
 from kivy.uix.boxlayout import BoxLayout
@@ -165,13 +165,50 @@ def toggle(text, group, state="normal", **kw) -> ToggleButton:
     return btn
 
 
+class DrawnCheckBox(CheckBox):
+    """A check box drawn in the theme colours. Kivy's own picture is a pale
+    grey square that is hard to see on a light background: this one has an
+    outline in the text colour, and when it is on, a blue box with a white
+    tick."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.canvas.clear()  # drop Kivy's picture
+        self.bind(pos=self._draw, size=self._draw, active=self._draw)
+        self._draw()
+
+    def _draw(self, *_args):
+        side = dp(22)
+        x = self.center_x - side / 2
+        y = self.center_y - side / 2
+        self.canvas.clear()
+        with self.canvas:
+            if self.active:
+                Color(*theme.button_color(ACCENT))
+                RoundedRectangle(pos=(x, y), size=(side, side), radius=[dp(4)])
+                Color(1, 1, 1, 1)
+                Line(
+                    points=[
+                        x + side * 0.22,
+                        y + side * 0.52,
+                        x + side * 0.42,
+                        y + side * 0.30,
+                        x + side * 0.78,
+                        y + side * 0.72,
+                    ],
+                    width=dp(1.8),
+                )
+            else:
+                Color(*theme.text())
+                Line(
+                    rounded_rectangle=(x, y, side, side, dp(4)),
+                    width=dp(1.4),
+                )
+
+
 def checkbox(**kw) -> CheckBox:
-    """Kivy's check box picture is light: tinted with the text colour, it is
-    clearly visible on the light background too."""
-    kw.setdefault(
-        "color", theme.text() if theme.current.name == "light" else (1, 1, 1, 1)
-    )
-    return CheckBox(**kw)
+    """A check box that is clearly visible in light and dark mode."""
+    return DrawnCheckBox(**kw)
 
 
 def spinner(**kw) -> Spinner:

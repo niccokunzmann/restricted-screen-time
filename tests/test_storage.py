@@ -47,6 +47,7 @@ def test_migrations_apply_once(db):
         "0002_single_settings_code",
         "0003_appearance",
         "0004_auto_update",
+        "0005_voice_on_start",
     ]
     assert storage.migrate(db) == []
     if sys.platform != "win32":
@@ -287,3 +288,11 @@ def test_auto_update_is_on_and_kept(db):
     settings.auto_update = False
     storage.save_settings(settings, db)
     assert not storage.load_settings(db).auto_update
+
+
+def test_voice_on_start_is_off_and_kept(db):
+    settings = storage.load_settings(db)
+    assert not settings.voice_on_start
+    settings.voice_on_start = True
+    storage.save_settings(settings, db)
+    assert storage.load_settings(db).voice_on_start

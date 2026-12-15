@@ -90,7 +90,7 @@ class Controller:
         elif self.settings.is_paused(self.clock()):
             self._set_state(PAUSED)
         else:
-            self._begin_block()
+            self._begin_block(at_start=True)
 
     # ------------------------------------------------------------ helpers
     def _session_by_id(self, sid) -> Session | None:
@@ -113,11 +113,13 @@ class Controller:
             }
         )
 
-    def _begin_block(self) -> None:
+    def _begin_block(self, at_start: bool = False) -> None:
         self.remaining = 0.0
         self.active_session = None
         self.grace_left = float(self.settings.grace_seconds)
         self._set_state(BLOCKING)
+        if at_start and not self.settings.voice_on_start:
+            return
         for msg in self.settings.voice_messages:
             if msg.trigger == "on_block":
                 self.listener.on_play_voice(msg)

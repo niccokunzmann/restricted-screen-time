@@ -28,4 +28,4 @@ flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg {{ $remote 
 flatpak remote-add --user --if-not-exists --no-gpg-verify {{ $remote }} {{ "repo/" | absURL }}
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
 {{- end }}
-<p>Start it once from the app menu; from then on it starts at every login.</p>
+<p>Start it once from the app menu and set it up; from then on it starts at every login on this account.</p>

@@ -336,3 +336,23 @@ def test_dry_run_performs_nothing(monkeypatch):
     for action in ("lock", "suspend", "logout", "restart", "shutdown"):
         assert system_actions.perform(action)
     assert called == []
+
+
+# ------------------------------------------------- voice messages at start
+
+
+def test_lock_message_not_played_at_start_by_default():
+    msg = VoiceMessage(trigger="on_block", file="a.wav")
+    ctrl, rec, _clock, _s = make_ctrl(voice_messages=[msg])
+    ctrl.start()
+    assert ctrl.state == BLOCKING
+    assert rec.voices == []
+    ctrl._begin_block()  # the time is used up later on
+    assert rec.voices == [msg.id]
+
+
+def test_lock_message_played_at_start_when_chosen():
+    msg = VoiceMessage(trigger="on_block", file="a.wav")
+    ctrl, rec, _clock, _s = make_ctrl(voice_messages=[msg], voice_on_start=True)
+    ctrl.start()
+    assert rec.voices == [msg.id]

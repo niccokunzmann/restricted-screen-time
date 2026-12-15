@@ -7,6 +7,19 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.25](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.25) (2026-12-15)
+
+### New features
+
+- New **Install** page on the website, in two parts: the child app for Linux, Windows, macOS, and notes for Android and iOS; and open source authenticator apps for the parent on Android (Google Play, F-Droid, Obtainium, Appteka), Android without Google, iOS, Windows, macOS, Linux and Linux phones.
+- Settings → Voice messages: new check box "Also play the messages for 'When the lock becomes active' when the app starts". It is off by default, so a restart no longer plays these messages.
+- The website works better on phones: the menu wraps, tabs and code blocks fit, long commands wrap, and links to an earlier gallery version open it.
+
+### Bug fixes
+
+- Check boxes are drawn in the theme colours and are clearly visible in light mode.
+
+
 ## [0.1.24](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.24) (2026-12-15)
 
 ### New features

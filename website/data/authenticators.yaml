@@ -1,0 +1,188 @@
+# Open-source authenticator apps for the parent, shown on the Install page.
+# Links checked on 2026-12-15. Each way: label + url, or label + command.
+- id: android
+  name: Android
+  intro: >-
+    Install from Google Play, from F-Droid (an app store for free software),
+    with Obtainium (updates apps straight from their source code releases), or
+    from Appteka. Appteka's copies are uploaded by users and are sometimes
+    old: prefer the other ways.
+  apps:
+    - name: Aegis Authenticator
+      about: Codes stay on the phone in an encrypted vault, with backups.
+      license: GPL-3.0
+      source: https://github.com/beemdevelopment/Aegis
+      ways:
+        - {label: Google Play, url: "https://play.google.com/store/apps/details?id=com.beemdevelopment.aegis"}
+        - {label: F-Droid, url: "https://f-droid.org/packages/com.beemdevelopment.aegis/"}
+        - {label: Obtainium, url: "https://github.com/beemdevelopment/Aegis/releases"}
+        - {label: Appteka, url: "https://appteka.store/app/6f4r184425"}
+    - name: Ente Auth
+      about: Optional end-to-end encrypted sync between the parents' devices.
+      license: AGPL-3.0
+      source: https://github.com/ente-io/ente
+      ways:
+        - {label: Google Play, url: "https://play.google.com/store/apps/details?id=io.ente.auth"}
+        - {label: F-Droid, url: "https://f-droid.org/packages/io.ente.auth/"}
+        - {label: "Obtainium (tag filter auth-v)", url: "https://github.com/ente-io/ente/releases"}
+        - {label: Appteka, url: "https://appteka.store/app/823r342540"}
+    - name: FreeOTP+
+      about: Simple, with backup and export.
+      license: Apache-2.0
+      source: https://github.com/helloworld1/FreeOTPPlus
+      ways:
+        - {label: Google Play, url: "https://play.google.com/store/apps/details?id=org.liberty.android.freeotpplus"}
+        - {label: F-Droid, url: "https://f-droid.org/packages/org.liberty.android.freeotpplus/"}
+        - {label: Obtainium, url: "https://github.com/helloworld1/FreeOTPPlus/releases"}
+        - {label: Appteka, url: "https://appteka.store/app/1c4r309073"}
+    - name: 2FAS Auth
+      about: Easy to use; not on F-Droid.
+      license: GPL-3.0
+      source: https://github.com/twofas/2fas-android
+      ways:
+        - {label: Google Play, url: "https://play.google.com/store/apps/details?id=com.twofasapp"}
+        - {label: Obtainium, url: "https://github.com/twofas/2fas-android/releases"}
+        - {label: Appteka, url: "https://appteka.store/app/c0fr227974"}
+  stores:
+    - {label: "F-Droid app", url: "https://f-droid.org/"}
+    - {label: "Obtainium app", url: "https://obtainium.imranr.dev/"}
+    - {label: "Appteka search", url: "https://appteka.store/search?query=authenticator"}
+
+- id: android-free
+  name: Android without Google
+  intro: >-
+    Phones with a free Android system run the Android apps above. They are
+    installed like this:
+  systems:
+    - {name: /e/OS, text: "The App Lounge store offers Play Store and free apps in one place.", url: "https://doc.e.foundation/app-lounge"}
+    - {name: LineageOS, text: "No store is built in: add F-Droid or the Aurora Store (an anonymous Google Play client).", url: "https://wiki.lineageos.org/faq"}
+    - {name: GrapheneOS, text: "Its own App Store, optionally a sandboxed Google Play; F-Droid and Obtainium work too.", url: "https://grapheneos.org/usage"}
+    - {name: CalyxOS, text: "F-Droid is offered during the setup; the Aurora Store also works.", url: "https://calyxos.org/docs/guide/apps/"}
+  stores:
+    - {label: "Aurora Store", url: "https://auroraoss.com/"}
+    - {label: "F-Droid", url: "https://f-droid.org/"}
+
+- id: ios
+  name: iOS
+  intro: For iPhone and iPad, from the App Store.
+  apps:
+    - name: 2FAS Auth
+      about: Easy to use, with an optional iCloud backup.
+      license: GPL-3.0
+      source: https://github.com/twofas/2fas-ios
+      ways:
+        - {label: App Store, url: "https://apps.apple.com/app/2fas-auth/id1217793794"}
+    - name: Ente Auth
+      about: Optional end-to-end encrypted sync between the parents' devices.
+      license: AGPL-3.0
+      source: https://github.com/ente-io/ente
+      ways:
+        - {label: App Store, url: "https://apps.apple.com/app/ente-auth/id6444121398"}
+    - name: FreeOTP
+      about: Simple, by Red Hat.
+      license: Apache-2.0
+      source: https://github.com/freeotp/freeotp-ios
+      ways:
+        - {label: App Store, url: "https://apps.apple.com/app/freeotp-authenticator/id872559395"}
+
+- id: windows
+  name: Windows
+  intro: The codes can also come from a computer, for example the parent's own.
+  apps:
+    - name: Ente Auth
+      about: Can sync with Ente Auth on the phone.
+      license: AGPL-3.0
+      source: https://github.com/ente-io/ente
+      ways:
+        - {label: Download, url: "https://ente.io/download"}
+        - {label: winget, command: "winget install ente-io.auth-desktop"}
+    - name: KeePassXC
+      about: A password manager that also shows authenticator codes.
+      license: GPL-3.0
+      source: https://github.com/keepassxreboot/keepassxc
+      ways:
+        - {label: Download, url: "https://keepassxc.org/download/"}
+        - {label: winget, command: "winget install KeePassXCTeam.KeePassXC"}
+
+- id: macos
+  name: macOS
+  intro: The codes can also come from a Mac.
+  apps:
+    - name: Ente Auth
+      about: Can sync with Ente Auth on the phone.
+      license: AGPL-3.0
+      source: https://github.com/ente-io/ente
+      ways:
+        - {label: Download, url: "https://ente.io/download"}
+        - {label: Homebrew, command: "brew install --cask ente-auth"}
+    - name: KeePassXC
+      about: A password manager that also shows authenticator codes.
+      license: GPL-3.0
+      source: https://github.com/keepassxreboot/keepassxc
+      ways:
+        - {label: Download, url: "https://keepassxc.org/download/"}
+        - {label: Homebrew, command: "brew install --cask keepassxc"}
+
+- id: linux
+  name: Linux
+  intro: From Flathub, or from the software center of the distribution.
+  apps:
+    - name: Authenticator
+      about: GNOME's authenticator; also fits phone screens.
+      license: GPL-3.0
+      source: https://gitlab.gnome.org/World/Authenticator
+      ways:
+        - {label: Flathub, url: "https://flathub.org/apps/com.belmoussaoui.Authenticator"}
+        - {label: Terminal, command: "flatpak install flathub com.belmoussaoui.Authenticator"}
+    - name: Keysmith
+      about: KDE's authenticator; also fits phone screens.
+      license: GPL-3.0
+      source: https://invent.kde.org/utilities/keysmith
+      ways:
+        - {label: Flathub, url: "https://flathub.org/apps/org.kde.keysmith"}
+        - {label: Terminal, command: "flatpak install flathub org.kde.keysmith"}
+    - name: Ente Auth
+      about: Can sync with Ente Auth on the phone.
+      license: AGPL-3.0
+      source: https://github.com/ente-io/ente
+      ways:
+        - {label: Flathub, url: "https://flathub.org/apps/io.ente.auth"}
+        - {label: AppImage, url: "https://github.com/ente-io/ente/releases"}
+    - name: KeePassXC
+      about: A password manager that also shows authenticator codes.
+      license: GPL-3.0
+      source: https://github.com/keepassxreboot/keepassxc
+      ways:
+        - {label: Flathub, url: "https://flathub.org/apps/org.keepassxc.KeePassXC"}
+
+- id: linux-phones
+  name: Linux phones
+  intro: Phones with a Linux system.
+  apps:
+    - name: Authenticator (GNOME)
+      about: For postmarketOS, Mobian and phones with GNOME's phone shell.
+      license: GPL-3.0
+      source: https://gitlab.gnome.org/World/Authenticator
+      ways:
+        - {label: postmarketOS, command: "sudo apk add gnome-authenticator"}
+        - {label: Mobian, command: "sudo apt install gnome-authenticator"}
+        - {label: Flathub, url: "https://flathub.org/apps/com.belmoussaoui.Authenticator"}
+    - name: Keysmith
+      about: For Plasma Mobile.
+      license: GPL-3.0
+      source: https://invent.kde.org/utilities/keysmith
+      ways:
+        - {label: postmarketOS, command: "sudo apk add keysmith"}
+        - {label: Mobian, command: "sudo apt install keysmith"}
+        - {label: Flathub, url: "https://flathub.org/apps/org.kde.keysmith"}
+    - name: Authenticator NG
+      about: For Ubuntu Touch. Last updated in 2023, for the older Ubuntu Touch versions.
+      license: GPL-3.0
+      source: https://gitlab.com/dobey/authenticator-ng
+      ways:
+        - {label: OpenStore, url: "https://open-store.io/app/authenticator-ng.dobey"}
+    - name: Foil Auth
+      about: For Sailfish OS.
+      source: https://github.com/monich/harbour-foilauth
+      ways:
+        - {label: Chum, url: "https://build.sailfishos.org/package/show/sailfishos:chum/harbour-foilauth"}

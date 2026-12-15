@@ -201,6 +201,9 @@ class Settings(_Model):
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     appearance: Appearance = "system"  # light or dark colours
     auto_update: bool = True  # install new versions by itself (Flatpak)
+    # Also play the "when the lock becomes active" messages when the app
+    # starts with the lock, for example after a reboot.
+    voice_on_start: bool = False
     paused: bool = False
     pause_until: float = 0.0  # 0 = paused until switched off
     # One settings code for the computer; created with the first session.

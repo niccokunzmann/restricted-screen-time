@@ -1026,6 +1026,22 @@ class SettingsScreen(Screen):
                     ),
                 )
             )
+        self.voice_on_start_cb = checkbox(
+            active=s.voice_on_start, size_hint_x=None, width=dp(40)
+        )
+        self.voice_on_start_cb.bind(
+            active=lambda _cb, on: self.app.set_voice_on_start(on)
+        )
+        g.add_widget(
+            row(
+                self.voice_on_start_cb,
+                label(
+                    'Also play the messages for "When the lock becomes active" '
+                    "when the app starts, for example after a restart",
+                    15,
+                ),
+            )
+        )
         available, reason = audio.recording_available()
         g.add_widget(label("Add a message:", 15))
         before = self.voice_trigger == "before"
@@ -1554,6 +1570,14 @@ class TimeKeeperApp(App):
     def _automatic_update(self, *_):
         if self.settings.auto_update:
             self.check_for_updates(automatic=True)
+
+    def set_voice_on_start(self, on: bool):
+        """Saved at once."""
+        if on == self.settings.voice_on_start:
+            return
+        self.settings.voice_on_start = on
+        save_settings(self.settings)
+        log.info("Voice messages at start: %s", "on" if on else "off")
 
     def set_auto_update(self, on: bool):
         """Saved at once; switching it on looks for an update right away."""

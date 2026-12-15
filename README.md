@@ -40,6 +40,9 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
    again after 10 s.
 3. **Unlocked:** the window minimizes and counts down the session's time. Voice
    messages play X minutes before the lock and when the lock becomes active.
+   When the app starts with the lock (for example after a restart), the
+   "lock becomes active" messages only play if the setting "Also play ... when
+   the app starts" is on (off by default).
 
 ### Settings
 
@@ -319,10 +322,12 @@ The site is a Hugo project in `website/`. Pages are Markdown in
 data into `website/generated/` (git-ignored), which Hugo mounts into the site.
 Preview it locally with `make site-serve` (needs a built `./repo`, from `make flatpak`).
 
-The home page has install tabs for Linux, Windows and macOS
-(`layouts/_partials/install-tabs.html`). `assets/site.js` selects the
-visitor's system and adds a copy button to every code block. The tabs also
-work without JavaScript.
+The **Install** page (`content/install.md`) has two parts: the child app
+(`layouts/_partials/install-child.html`) and the parent's authenticator app
+(`layouts/_partials/install-parent.html`, apps and links in
+`data/authenticators.yaml`). Both have a tab per system; `assets/site.js`
+selects the visitor's system and adds a copy button to every code block. The
+tabs also work without JavaScript.
 
 The **Gallery** page shows the app in its stages (first start, setup, block
 screen, settings, ...). `make gallery` runs the app offscreen with demo

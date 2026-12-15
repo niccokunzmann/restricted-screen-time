@@ -40,6 +40,7 @@ SETTINGS_COLUMNS = (
     "last_settings_step",
     "appearance",
     "auto_update",
+    "voice_on_start",
 )
 SESSION_COLUMNS = ("id", "name", "minutes", "unlock_secret", "last_unlock_step")
 VOICE_COLUMNS = ("id", "trigger", "file", "minutes_before")
@@ -113,6 +114,7 @@ def load_settings(path: Path | None = None) -> Settings:
             data["maximize_foreground"] = bool(data["maximize_foreground"])
             data["paused"] = bool(data["paused"])
             data["auto_update"] = bool(data["auto_update"])
+            data["voice_on_start"] = bool(data["voice_on_start"])
             data["sessions"] = _select_ordered(conn, "sessions", SESSION_COLUMNS)
             data["voice_messages"] = _select_ordered(
                 conn, "voice_messages", VOICE_COLUMNS
