@@ -17,9 +17,13 @@
       <li>Recorded voice reminders before the lock</li>
     </ul>
   </description>
+  <url type="homepage">https://child-time-keeper.quelltext.eu/</url>
+  <url type="bugtracker">https://github.com/niccokunzmann/restricted-screen-time/issues</url>
+  <url type="vcs-browser">https://github.com/niccokunzmann/restricted-screen-time</url>
   <launchable type="desktop-id">io.github.childtimekeeper.ChildTimeKeeper.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.27" date="2026-12-15"/>
     <release version="0.1.26" date="2026-12-15"/>
     <release version="0.1.25" date="2026-12-15"/>
     <release version="0.1.24" date="2026-12-15"/>

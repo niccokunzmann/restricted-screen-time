@@ -1,6 +1,6 @@
 # Child Time Keeper
 
-**Website and downloads: <https://niccokunzmann.github.io/restricted-screen-time/>**
+**Website and downloads: <https://child-time-keeper.quelltext.eu/>**
 
 A screen-time keeper for Linux and Windows (macOS builds are paused for
 now). It starts at login and
@@ -107,17 +107,17 @@ app starts blocked.
 First, Flatpak must be installed: see the official
 [Flatpak setup guide](https://flatpak.org/setup/) for your distribution.
 
-Install page: <https://niccokunzmann.github.io/restricted-screen-time/>
+Install page: <https://child-time-keeper.quelltext.eu/>
 
 ```sh
-flatpak remote-add --user --if-not-exists child-time-keeper https://niccokunzmann.github.io/restricted-screen-time/child-time-keeper.flatpakrepo
+flatpak remote-add --user --if-not-exists child-time-keeper https://child-time-keeper.quelltext.eu/child-time-keeper.flatpakrepo
 flatpak install --user child-time-keeper io.github.childtimekeeper.ChildTimeKeeper
 ```
 
 Or in one command:
 
 ```sh
-flatpak install --user https://niccokunzmann.github.io/restricted-screen-time/io.github.childtimekeeper.ChildTimeKeeper.flatpakref
+flatpak install --user https://child-time-keeper.quelltext.eu/io.github.childtimekeeper.ChildTimeKeeper.flatpakref
 ```
 
 Start it once from the app menu. It then registers itself in
@@ -144,7 +144,7 @@ an earlier remote named `child-time-keeper` without the key exists. Give it the
 key:
 
 ```sh
-curl -fsSL https://niccokunzmann.github.io/restricted-screen-time/child-time-keeper.gpg -o /tmp/child-time-keeper.gpg
+curl -fsSL https://child-time-keeper.quelltext.eu/child-time-keeper.gpg -o /tmp/child-time-keeper.gpg
 flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg child-time-keeper
 ```
 
@@ -339,7 +339,7 @@ changing the user interface.
 ## Rescue
 
 Locked out (phone lost, codes don't work)? The website's
-[rescue page](https://niccokunzmann.github.io/restricted-screen-time/rescue/)
+[rescue page](https://child-time-keeper.quelltext.eu/rescue/)
 explains it step by step. On Linux: Ctrl + Alt + F2, log in as the blocked
 user, then `flatpak kill io.github.childtimekeeper.ChildTimeKeeper` (until the
 next login) or `flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper`.
@@ -387,7 +387,7 @@ again.
 ## Change log
 
 [CHANGES.md](CHANGES.md) lists the changes of every version; the website shows
-it on the [Changes](https://niccokunzmann.github.io/restricted-screen-time/changelog/)
+it on the [Changes](https://child-time-keeper.quelltext.eu/changelog/)
 page. It is made with [towncrier](https://towncrier.readthedocs.io/), like in
 icalendar: do not edit it, add a file to [news/](news/) for each change
 instead. The name is the GitHub issue number or `+` and a short name, then the

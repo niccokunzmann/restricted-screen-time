@@ -21,6 +21,12 @@ dependencies = [
     "pillow>=10 ; sys_platform == 'win32'",
 ]
 
+[project.urls]
+Homepage = "https://child-time-keeper.quelltext.eu/"
+Source = "https://github.com/niccokunzmann/restricted-screen-time"
+Issues = "https://github.com/niccokunzmann/restricted-screen-time/issues"
+Changelog = "https://child-time-keeper.quelltext.eu/changelog/"
+
 [project.scripts]
 child-time-keeper = "child_time_keeper.__main__:main"
 

@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.27](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.27) (2026-12-15)
+
+### New features
+
+- The website moved to **https://child-time-keeper.quelltext.eu/**. The old address redirects there, so installed apps keep receiving updates.
+
+
 ## [0.1.26](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.26) (2026-12-15)
 
 ### New features

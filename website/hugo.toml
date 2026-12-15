@@ -1,4 +1,4 @@
-baseURL = "https://niccokunzmann.github.io/restricted-screen-time/"
+baseURL = "https://child-time-keeper.quelltext.eu/"
 locale = "en"
 disablePathToLower = true
 title = "Child Time Keeper"

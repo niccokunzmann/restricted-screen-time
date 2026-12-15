@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting this. The debug report below helps most.
         If the computer is locked and you can't get in, the
-        [Rescue page](https://niccokunzmann.github.io/restricted-screen-time/rescue/)
+        [Rescue page](https://child-time-keeper.quelltext.eu/rescue/)
         explains how to stop or reset the app.
 
   - type: textarea
