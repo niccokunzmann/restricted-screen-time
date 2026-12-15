@@ -24,8 +24,7 @@ UNLOCKED = "unlocked"  # counting down the allowed time
 PAUSED = "paused"  # parent paused the behaviour in the settings
 
 MAX_TICK = 2.0  # seconds; larger gaps (suspend) are ignored
-MAX_FAILURES = 5  # wrong codes in a row before a cool-down
-COOLDOWN_SECONDS = 30
+WRONG_CODE_DELAY = 0.5  # seconds after each wrong code before the next try
 RESUME_WINDOW = 600  # restore an unlocked session after a restart within 10 min
 
 
@@ -38,9 +37,8 @@ class Listener(Protocol):
 
 @dataclass
 class CodeResult:
-    kind: str  # "unlock" | "settings" | "invalid" | "cooldown" | "format"
+    kind: str  # "unlock" | "settings" | "invalid" | "wait" | "format"
     session: Session | None = None
-    wait_seconds: int = 0
 
     @property
     def ok(self) -> bool:
@@ -65,8 +63,7 @@ class Controller:
         self.remaining = 0.0  # unlocked seconds left
         self.grace_left = 0.0  # seconds until the block action fires
         self.active_session: Session | None = None
-        self.failures = 0
-        self.cooldown_left = 0.0
+        self.wait_left = 0.0  # after a wrong code
         # While the settings are open, the computer is never locked.
         self.settings_open = False
         self._state_save_timer = 0.0
@@ -136,10 +133,7 @@ class Controller:
     # ------------------------------------------------------------ ticking
     def tick(self, dt: float) -> None:
         dt = max(0.0, min(dt, MAX_TICK))
-        if self.cooldown_left > 0:
-            self.cooldown_left = max(0.0, self.cooldown_left - dt)
-            if self.cooldown_left == 0:
-                self.failures = 0
+        self.wait_left = max(0.0, self.wait_left - dt)
 
         if self.state == SETUP:
             return
@@ -192,8 +186,8 @@ class Controller:
         code = (code or "").strip()
         if not totp.CODE_RE.match(code):
             return CodeResult("format")
-        if self.cooldown_left > 0:
-            return CodeResult("cooldown", wait_seconds=int(self.cooldown_left) + 1)
+        if self.wait_left > 0:
+            return CodeResult("wait")
         now = self.clock()
         s = self.settings
         step = None
@@ -204,7 +198,6 @@ class Controller:
         if step is not None:
             s.last_settings_step = step
             self._save(s)
-            self.failures = 0
             self.open_settings()
             return CodeResult("settings")
         for session in self.settings.sessions:
@@ -214,13 +207,10 @@ class Controller:
             if step is not None:
                 session.last_unlock_step = step
                 self._save(self.settings)
-                self.failures = 0
                 self.unlock(session)
                 return CodeResult("unlock", session=session)
-        self.failures += 1
-        if self.failures >= MAX_FAILURES:
-            self.cooldown_left = float(COOLDOWN_SECONDS)
-            return CodeResult("cooldown", wait_seconds=COOLDOWN_SECONDS)
+        # Slows down guessing; there is no counter of wrong codes.
+        self.wait_left = WRONG_CODE_DELAY
         return CodeResult("invalid")
 
     def unlock(self, session: Session) -> None:

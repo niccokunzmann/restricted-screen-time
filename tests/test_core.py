@@ -11,11 +11,10 @@ from child_time_keeper.config import (
 )
 from child_time_keeper.controller import (
     BLOCKING,
-    COOLDOWN_SECONDS,
-    MAX_FAILURES,
     PAUSED,
     SETUP,
     UNLOCKED,
+    WRONG_CODE_DELAY,
     Controller,
 )
 
@@ -226,15 +225,23 @@ def test_unlock_settings_codes_and_countdown():
     assert ctrl.state == BLOCKING
 
 
-def test_cooldown_after_failures():
+def test_wrong_code_waits_half_a_second():
     ctrl, _, clock, session = make_ctrl()
     ctrl.start()
-    for _ in range(MAX_FAILURES - 1):
-        assert ctrl.submit_code("000000").kind == "invalid"
-    assert ctrl.submit_code("000000").kind == "cooldown"
     good = totp.totp(session.unlock_secret, clock.t)
-    assert ctrl.submit_code(good).kind == "cooldown"
-    run(ctrl, COOLDOWN_SECONDS + 1)
+    assert ctrl.submit_code("000000").kind == "invalid"
+    assert ctrl.submit_code(good).kind == "wait"
+    run(ctrl, WRONG_CODE_DELAY, step=0.25)
+    assert ctrl.submit_code(good).kind == "unlock"
+
+
+def test_no_limit_on_wrong_codes():
+    ctrl, _, clock, session = make_ctrl()
+    ctrl.start()
+    for _ in range(50):
+        assert ctrl.submit_code("000000").kind == "invalid"
+        run(ctrl, WRONG_CODE_DELAY, step=0.25)
+    good = totp.totp(session.unlock_secret, clock.t)
     assert ctrl.submit_code(good).kind == "unlock"
 
 
@@ -275,7 +282,7 @@ def test_one_settings_code_for_all_sessions():
     assert ctrl.submit_code(code).kind == "settings"
     ctrl.close_settings()
     assert ctrl.submit_code(code).kind == "invalid"  # used once only
-    clock.t += 30
+    run(ctrl, 30, clock)  # also passes the wait after the wrong code
     code = totp.totp(ctrl.settings.sessions[1].unlock_secret, clock.t)
     res = ctrl.submit_code(code)
     assert res.kind == "unlock"

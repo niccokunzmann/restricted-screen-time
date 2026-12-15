@@ -24,7 +24,7 @@ runs: **lock screen**, **standby** or **shut down**, or nothing (the default:
 the block screen stays). After the computer is unlocked or woken up, the cycle
 starts again.
 
-A code works only once, and up to 3 minutes after the phone shows the next one, so there is time to type it in. After 5 wrong codes there is a 30 second pause.
+A code works only once, and up to 3 minutes after the phone shows the next one, so there is time to type it in. After each wrong code, the next try has to wait half a second. There is no limit on wrong codes.
 
 ## Settings
 

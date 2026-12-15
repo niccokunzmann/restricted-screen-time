@@ -544,7 +544,7 @@ class BlockScreen(Screen):
         self.message.text = {
             "format": "Please enter all 6 digits.",
             "invalid": "Wrong code.",
-            "cooldown": f"Too many wrong codes. Wait {res.wait_seconds} s.",
+            "wait": "Wait a moment, then enter the code again.",
         }.get(res.kind, "")
         self.app.after_code(res)
         self.code_in.focus = True
@@ -595,7 +595,7 @@ class StatusScreen(Screen):
         self.code_in.text = ""
         self.message.text = {
             "invalid": "Wrong code.",
-            "cooldown": f"Too many wrong codes. Wait {res.wait_seconds} s.",
+            "wait": "Wait a moment, then enter the code again.",
             "unlock": "Time updated.",
         }.get(res.kind, "")
         self.app.after_code(res)

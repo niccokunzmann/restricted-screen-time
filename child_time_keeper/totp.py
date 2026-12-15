@@ -17,8 +17,9 @@ from pyotp.utils import strings_equal
 CODE_RE = re.compile(r"^\d{6}$")
 STEP_SECONDS = 30  # a new code every 30 seconds (RFC 6238 default)
 # A code still works for 3 minutes after the phone has moved on to the next
-# one, so there is time to type it in. Wrong codes have a cool-down
-# (controller.MAX_FAILURES), so a few more valid codes do not help guessing.
+# one, so there is time to type it in. Each wrong code makes the next try
+# wait (controller.WRONG_CODE_DELAY), so a few more valid codes do not help
+# guessing.
 VALID_AFTER_SECONDS = 180
 PAST_STEPS = VALID_AFTER_SECONDS // STEP_SECONDS
 FUTURE_STEPS = 1  # the phone's clock may be a little ahead
