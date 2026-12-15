@@ -2,10 +2,12 @@
 data/gallery.json: the newest version is shown, earlier ones can be opened. */ -}}
 {{- define "_partials/gallery-shots.html" -}}
   {{- range $i, $_ := .shots }}
-<figure class="shot">
+  {{- $id := .title | anchorize }}
+  {{- if not $.first }}{{ $id = printf "v%s-%s" $.version $id }}{{ end }}
+<figure class="shot" id="{{ $id }}">
   <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ .title }}: {{ .caption }}"
     width="1000" height="760"{{ if or $i (not $.first) }} loading="lazy"{{ end }}></a>
-  <figcaption><strong>{{ .title }}.</strong> {{ .caption }}</figcaption>
+  <figcaption><a class="shot-link" href="#{{ $id }}" title="Link to this step"><strong>{{ .title }}.</strong></a> {{ .caption }}</figcaption>
 </figure>
   {{- end }}
 {{- end -}}
@@ -17,11 +19,11 @@ data/gallery.json: the newest version is shown, earlier ones can be opened. */ -
   {{- range $i, $v := after 1 $versions }}{{ if $i }},{{ end }} <a href="#version-{{ $v.version }}">{{ $v.version }}</a>{{ end }}
 </p>
 {{- end }}
-{{ partial "gallery-shots.html" (dict "shots" .shots "first" true) }}
+{{ partial "gallery-shots.html" (dict "shots" .shots "first" true "version" .version) }}
 {{- end }}
 {{- range after 1 $versions }}
 <details class="gallery-version" id="version-{{ .version }}">
   <summary>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</summary>
-  {{ partial "gallery-shots.html" (dict "shots" .shots "first" false) }}
+  {{ partial "gallery-shots.html" (dict "shots" .shots "first" false "version" .version) }}
 </details>
 {{- end }}

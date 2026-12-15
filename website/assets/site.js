@@ -45,7 +45,13 @@
 function openTarget() {
   const id = decodeURIComponent(location.hash.slice(1));
   const target = id && document.getElementById(id);
-  if (target && target.tagName === "DETAILS") target.open = true;
+  if (!target) return;
+  // The target, or a step inside a folded earlier version.
+  const folded = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (folded && !folded.open) {
+    folded.open = true;
+    target.scrollIntoView();
+  }
 }
 window.addEventListener("hashchange", openTarget);
 openTarget();
