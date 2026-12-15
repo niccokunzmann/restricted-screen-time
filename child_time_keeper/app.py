@@ -759,6 +759,10 @@ class SettingsScreen(Screen):
         self.app = app
         self.recorder = audio.Recorder()
         self._rec_event = None
+        # "Add a message" choices; they stay when the screen is rebuilt, e.g.
+        # after a recording, so several messages are easy to add.
+        self.voice_trigger = "before"
+        self.voice_minutes = "5"
         root = Background()
         self.grid = form_grid()
         root.add_widget(scrolling(self.grid))
@@ -957,12 +961,25 @@ class SettingsScreen(Screen):
             )
         available, reason = audio.recording_available()
         g.add_widget(label("Add a message:", 15))
-        self.trig_before = toggle("X minutes before the lock", "voice_trigger", "down")
-        self.trig_block = toggle("When the lock becomes active", "voice_trigger")
+        before = self.voice_trigger == "before"
+        self.trig_before = toggle(
+            "X minutes before the lock",
+            "voice_trigger",
+            "down" if before else "normal",
+        )
+        self.trig_block = toggle(
+            "When the lock becomes active",
+            "voice_trigger",
+            "normal" if before else "down",
+        )
+        self.trig_before.bind(state=self._remember_voice_trigger)
         g.add_widget(row(self.trig_before, self.trig_block, height=44, spacing=6))
         lo, hi = LIMITS["voice_minutes_before"]
         self.voice_min_in = DigitInput(
-            text="5", max_len=4, hint_text=f"Minutes before ({lo}-{hi})"
+            text=self.voice_minutes, max_len=4, hint_text=f"Minutes before ({lo}-{hi})"
+        )
+        self.voice_min_in.bind(
+            text=lambda _w, text: setattr(self, "voice_minutes", text)
         )
         self.record_btn = button("Record", self._toggle_record, color=DANGER, width=160)
         self.record_btn.disabled = not available
@@ -1261,6 +1278,9 @@ class SettingsScreen(Screen):
     def _block_now(self):
         self.app.ctrl.block_now()
         self.close()
+
+    def _remember_voice_trigger(self, _w, state):
+        self.voice_trigger = "before" if state == "down" else "on_block"
 
     def _toggle_record(self):
         if not self.recorder.recording:
