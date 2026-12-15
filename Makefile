@@ -49,7 +49,7 @@ run-dry: sync
 test:
 	$(UV) run pytest -q
 
-# Screenshots of the app in its stages, for website/content/gallery.md.
+# Screenshots of the app in its stages, for the Gallery page (website/content/gallery/).
 gallery: sync
 	NOTE="$(NOTE)" SDL_VIDEODRIVER=offscreen $(UV) run python packaging/pages/gallery.py
 

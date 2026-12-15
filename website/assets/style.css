@@ -60,8 +60,6 @@ h3 { margin-top: 0; }
 .shot-link:hover strong, .shot-link:focus-visible strong { color: var(--accent); text-decoration: underline; }
 .shot-link:hover::after, .shot-link:focus-visible::after { content: " #"; color: var(--accent); }
 
-.gallery-version { margin: 2rem 0; }
-.gallery-version summary { cursor: pointer; font-weight: bold; font-size: 1.1rem; }
 
 /* Phones */
 img { max-width: 100%; height: auto; }

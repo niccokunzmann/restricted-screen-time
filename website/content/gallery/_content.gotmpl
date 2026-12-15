@@ -1,0 +1,13 @@
+{{- /* One page per earlier gallery version (data/gallery.json), for example
+/gallery/v0.1.15/. The Gallery page itself shows the newest version, so a
+browser loads the images of an earlier version only when it is opened. */ -}}
+{{- range after 1 hugo.Data.gallery.versions }}
+  {{- $code := printf "{{< gallery version=%q >}}" .version }}
+  {{- $.AddPage (dict
+    "path" (printf "v%s" .version)
+    "kind" "page"
+    "title" (printf "Gallery: version %s" .version)
+    "params" (dict "nav" false)
+    "content" (dict "mediaType" "text/markdown" "value" $code)
+  ) }}
+{{- end }}

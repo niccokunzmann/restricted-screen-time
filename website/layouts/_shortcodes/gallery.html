@@ -1,29 +1,30 @@
 {{- /* Screenshots made by `make gallery` (packaging/pages/gallery.py), listed in
-data/gallery.json: the newest version is shown, earlier ones can be opened. */ -}}
-{{- define "_partials/gallery-shots.html" -}}
+data/gallery.json, newest first.
+  {{< gallery >}}                    the newest version, and links to the others
+  {{< gallery version="0.1.15" >}}   one earlier version (content/gallery/_content.gotmpl) */ -}}
+{{- $versions := hugo.Data.gallery.versions }}
+{{- $want := .Get "version" }}
+{{- $shown := index $versions 0 }}
+{{- with $want }}{{ $shown = index (where $versions "version" .) 0 }}{{ end }}
+{{- with $shown }}
+<p>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</p>
   {{- range $i, $_ := .shots }}
   {{- $id := .title | anchorize }}
-  {{- if not $.first }}{{ $id = printf "v%s-%s" $.version $id }}{{ end }}
 <figure class="shot" id="{{ $id }}">
   <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ .title }}: {{ .caption }}"
-    width="1000" height="760"{{ if or $i (not $.first) }} loading="lazy"{{ end }}></a>
+    width="1000" height="760"{{ if $i }} loading="lazy"{{ end }}></a>
   <figcaption><a class="shot-link" href="#{{ $id }}" title="Link to this step"><strong>{{ .title }}.</strong></a> {{ .caption }}</figcaption>
 </figure>
   {{- end }}
-{{- end -}}
-{{- $versions := hugo.Data.gallery.versions }}
-{{- with index $versions 0 }}
-<p>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</p>
-{{- if gt (len $versions) 1 }}
-<p>Earlier versions:
-  {{- range $i, $v := after 1 $versions }}{{ if $i }},{{ end }} <a href="#version-{{ $v.version }}">{{ $v.version }}</a>{{ end }}
-</p>
 {{- end }}
-{{ partial "gallery-shots.html" (dict "shots" .shots "first" true "version" .version) }}
-{{- end }}
-{{- range after 1 $versions }}
-<details class="gallery-version" id="version-{{ .version }}">
-  <summary>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</summary>
-  {{ partial "gallery-shots.html" (dict "shots" .shots "first" false "version" .version) }}
-</details>
+{{- if $want }}
+<p><a href="{{ "gallery/" | relURL }}">&larr; The newest version</a></p>
+{{- else if gt (len $versions) 1 }}
+<h2 id="earlier-versions">Earlier versions</h2>
+<ul>
+  {{- range after 1 $versions }}
+  <li><a href="{{ printf "gallery/v%s/" .version | relURL }}">Version {{ .version }}</a>
+    ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</li>
+  {{- end }}
+</ul>
 {{- end }}

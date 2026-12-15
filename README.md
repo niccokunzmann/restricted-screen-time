@@ -349,6 +349,11 @@ clicks through it and writes the screenshots to `website/static/gallery/` and
 their captions to `website/data/gallery.json`; commit both. Run it after
 changing the user interface.
 
+The Gallery page shows the newest version; each earlier version gets its own
+page (`/gallery/v0.1.15/`, made by `website/content/gallery/_content.gotmpl`),
+so its images load only when someone opens it. Every step can be linked, for
+example `/gallery/#time-is-up`.
+
 ## Rescue
 
 Locked out (phone lost, codes don't work)? The website's
