@@ -272,6 +272,14 @@ The home page has install tabs for Linux, Windows and macOS
 visitor's system and adds a copy button to every code block. The tabs also
 work without JavaScript.
 
+## Rescue
+
+Locked out (phone lost, codes don't work)? The website's
+[rescue page](https://niccokunzmann.github.io/restricted-screen-time/rescue/)
+explains it step by step. On Linux: Ctrl + Alt + F2, log in as the blocked
+user, then `flatpak kill io.github.childtimekeeper.ChildTimeKeeper` (until the
+next login) or `flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper`.
+
 ## Limitations
 
 * **A determined child with technical skills can get around it.** The app
