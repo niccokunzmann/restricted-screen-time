@@ -7,6 +7,22 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.24](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.24) (2026-12-15)
+
+### New features
+
+- Settings → Updates: install new versions automatically, on by default. The app looks for a new version every hour while it runs and restarts into it when nobody is using the settings.
+
+### Bug fixes
+
+- Disabled buttons are grey with light text instead of faded, so they stay readable.
+- While the time runs, the window stays minimized in the task bar instead of hiding in the tray, so the app can always be reached, also where no tray icon is shown. The tray icon opens it too.
+
+### Documentation
+
+- The gallery shows the newest look of the app; the looks of earlier versions can be opened below it. `make gallery NOTE="..."` adds a version.
+
+
 ## [0.1.23](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.23) (2026-12-15)
 
 ### New features

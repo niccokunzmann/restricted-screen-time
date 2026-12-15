@@ -200,6 +200,7 @@ class Settings(_Model):
     grace_seconds: GraceSeconds = 60  # "lock screen after X seconds"
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     appearance: Appearance = "system"  # light or dark colours
+    auto_update: bool = True  # install new versions by itself (Flatpak)
     paused: bool = False
     pause_until: float = 0.0  # 0 = paused until switched off
     # One settings code for the computer; created with the first session.

@@ -22,6 +22,8 @@ __all__ = ["ACCENT", "DANGER", "MUTED", "OK"]
 
 # Placeholder text on the white input fields (contrast 7:1).
 HINT = (0.33, 0.35, 0.40, 1)
+# Text of a disabled button on the grey button colour (contrast 5:1).
+DISABLED_TEXT = (0.80, 0.82, 0.86, 1)
 
 
 def text_color(color=None) -> tuple:
@@ -122,6 +124,15 @@ def button(text, on_press=None, color=ACCENT, width=None, height=44, **kw) -> Bu
         height=dp(height),
         **kw,
     )
+    # Disabled: grey with light text, still easy to read (Kivy would fade it).
+    btn.background_disabled_normal = ""
+    btn.disabled_color = DISABLED_TEXT
+
+    def paint(b, disabled):
+        b.background_color = theme.button_color(MUTED if disabled else color)
+
+    btn.bind(disabled=paint)
+    paint(btn, btn.disabled)
     if width is not None:
         btn.size_hint_x, btn.width = None, dp(width)
     if on_press:

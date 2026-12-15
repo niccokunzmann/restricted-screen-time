@@ -1,9 +1,27 @@
 {{- /* Screenshots made by `make gallery` (packaging/pages/gallery.py), listed in
-data/gallery.json. */ -}}
-{{- range $i, $_ := hugo.Data.gallery }}
+data/gallery.json: the newest version is shown, earlier ones can be opened. */ -}}
+{{- define "_partials/gallery-shots.html" -}}
+  {{- range $i, $_ := .shots }}
 <figure class="shot">
   <a href="{{ .file | relURL }}"><img src="{{ .file | relURL }}" alt="{{ .title }}: {{ .caption }}"
-    width="1000" height="760"{{ if $i }} loading="lazy"{{ end }}></a>
+    width="1000" height="760"{{ if or $i (not $.first) }} loading="lazy"{{ end }}></a>
   <figcaption><strong>{{ .title }}.</strong> {{ .caption }}</figcaption>
 </figure>
+  {{- end }}
+{{- end -}}
+{{- $versions := hugo.Data.gallery.versions }}
+{{- with index $versions 0 }}
+<p>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</p>
+{{- if gt (len $versions) 1 }}
+<p>Earlier versions:
+  {{- range $i, $v := after 1 $versions }}{{ if $i }},{{ end }} <a href="#version-{{ $v.version }}">{{ $v.version }}</a>{{ end }}
+</p>
+{{- end }}
+{{ partial "gallery-shots.html" (dict "shots" .shots "first" true) }}
+{{- end }}
+{{- range after 1 $versions }}
+<details class="gallery-version" id="version-{{ .version }}">
+  <summary>Version {{ .version }} ({{ .date }}){{ with .note }}: {{ . }}{{ end }}</summary>
+  {{ partial "gallery-shots.html" (dict "shots" .shots "first" false) }}
+</details>
 {{- end }}

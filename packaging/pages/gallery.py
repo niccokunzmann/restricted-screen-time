@@ -3,8 +3,15 @@
 Runs the real app offscreen with demo settings (fixed codes, a demo laptop
 name, no personal paths), clicks through its stages and writes
 
-  website/static/gallery/<name>.png   one screenshot per stage
-  website/data/gallery.json           titles and captions, in order
+  website/static/gallery/<version>/<name>.png   one screenshot per stage
+  website/data/gallery.json                     versions, newest first, with
+                                                titles and captions in order
+
+Not every release gets a gallery: run it when the app looks different, for
+example after a big new feature. Earlier versions stay in the gallery; the
+website shows the newest and links the earlier ones. A note says what is new:
+
+  make gallery NOTE="Light and dark colours"
 
 Run it with SDL_VIDEODRIVER=offscreen (the Makefile does this).
 """
@@ -19,11 +26,16 @@ import shutil
 import sys
 import tempfile
 import wave
+from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "website" / "static" / "gallery"
+sys.path.insert(0, str(ROOT))
+from child_time_keeper import __version__  # noqa: E402
+
+GALLERY = ROOT / "website" / "static" / "gallery"
+OUT = GALLERY / __version__
 DATA = ROOT / "website" / "data" / "gallery.json"
 WIDTH, HEIGHT = 1000, 760
 DELAY = 0.6  # seconds for Kivy to lay out a screen before the screenshot
@@ -115,6 +127,7 @@ class Gallery:
             self.settings,
             self.settings_sessions,
             self.settings_other,
+            self.light,
         ]
 
     def run(self, *_):
@@ -140,14 +153,33 @@ class Gallery:
         saved = Window.screenshot(name=str(CONFIG / "shot.png"))
         shutil.move(saved, OUT / f"{name}.png")
         self.items.append(
-            {"file": f"gallery/{name}.png", "title": title, "caption": caption}
+            {
+                "file": f"gallery/{__version__}/{name}.png",
+                "title": title,
+                "caption": caption,
+            }
         )
         print(f"  {name}.png  {title}")
         Clock.schedule_once(self.run, 0)
 
     def finish(self) -> None:
         DATA.parent.mkdir(parents=True, exist_ok=True)
-        DATA.write_text(json.dumps(self.items, indent=2) + "\n", encoding="utf-8")
+        versions = []
+        if DATA.exists():
+            versions = json.loads(DATA.read_text(encoding="utf-8"))["versions"]
+        versions = [v for v in versions if v["version"] != __version__]
+        versions.insert(
+            0,
+            {
+                "version": __version__,
+                "date": datetime.now().astimezone().date().isoformat(),
+                "note": os.environ.get("NOTE", ""),
+                "shots": self.items,
+            },
+        )
+        DATA.write_text(
+            json.dumps({"versions": versions}, indent=2) + "\n", encoding="utf-8"
+        )
         self.app.ctrl.close_settings()
         self.app.stop()
 
@@ -219,8 +251,9 @@ class Gallery:
         return Stage(
             "status",
             "Unlocked",
-            "The time left of the session. The window stays minimized; a parent "
-            "can enter a code here for more time or the settings.",
+            "The time left of the session. The window stays minimized and opens "
+            "from the task bar or the tray icon; a parent can enter a code here "
+            "for more time or the settings.",
         )
 
     def block(self):
@@ -273,6 +306,17 @@ class Gallery:
             "reset the app.",
         )
 
+    def light(self):
+        app = self.app
+        app.set_appearance("light")
+        app.settings_screen.set_scroll_y(1)
+        return Stage(
+            "settings-light",
+            "Light colours",
+            "The colours follow the system, or are chosen in the settings: "
+            "light or dark.",
+        )
+
 
 def main() -> int:
     if os.environ.get("SDL_VIDEODRIVER") != "offscreen":
@@ -281,7 +325,9 @@ def main() -> int:
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
-    app = TimeKeeperApp(Settings(laptop_name=LAPTOP))
+    # Dark colours first, whatever this computer uses (the last picture shows
+    # the light ones).
+    app = TimeKeeperApp(Settings(laptop_name=LAPTOP, appearance="dark"))
     app._apply_window = lambda *_a, **_kw: None  # keep the window size  # noqa: SLF001
     Window.minimize = lambda: None
     gallery = Gallery(app)

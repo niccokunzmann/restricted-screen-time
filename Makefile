@@ -51,7 +51,7 @@ test:
 
 # Screenshots of the app in its stages, for website/content/gallery.md.
 gallery: sync
-	SDL_VIDEODRIVER=offscreen $(UV) run python packaging/pages/gallery.py
+	NOTE="$(NOTE)" SDL_VIDEODRIVER=offscreen $(UV) run python packaging/pages/gallery.py
 
 # ------------------------------------------------------------------ Flatpak
 

@@ -46,6 +46,7 @@ def test_migrations_apply_once(db):
         "0001_initial",
         "0002_single_settings_code",
         "0003_appearance",
+        "0004_auto_update",
     ]
     assert storage.migrate(db) == []
     if sys.platform != "win32":
@@ -278,3 +279,11 @@ def test_appearance_is_kept(db):
     settings.appearance = "light"
     storage.save_settings(settings, db)
     assert storage.load_settings(db).appearance == "light"
+
+
+def test_auto_update_is_on_and_kept(db):
+    settings = storage.load_settings(db)
+    assert settings.auto_update
+    settings.auto_update = False
+    storage.save_settings(settings, db)
+    assert not storage.load_settings(db).auto_update

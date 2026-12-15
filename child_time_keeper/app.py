@@ -101,10 +101,10 @@ ACTION_RETRY_SECONDS = 10  # after a failed lock / standby / ...
 # An accepted standby request that did not lead to standby within this time
 # counts as failed (only where standby can be noticed, see sleepwatch.py).
 # Updates: look for a connection without mobile data this often, retry a
-# failed update after these waits, and look for a new version again daily.
+# failed update after these waits, and look for a new version every hour.
 UPDATE_NETWORK_POLL_SECONDS = 60
 UPDATE_RETRY_SECONDS = (60, 120, 300, 600, 1800, 3600)
-UPDATE_AGAIN_SECONDS = 6 * 3600
+UPDATE_AGAIN_SECONDS = 3600
 STANDBY_CHECK_SECONDS = 20
 # While the lock screen lacks the keyboard, ask for it again this often.
 FOCUS_RETRY_SECONDS = 1.0
@@ -1105,6 +1105,22 @@ class SettingsScreen(Screen):
             self.restart_btn = button(
                 "Restart with the new version", self.app.restart, color=OK, width=300
             )
+            self.auto_update_cb = checkbox(
+                active=s.auto_update, size_hint_x=None, width=dp(40)
+            )
+            self.auto_update_cb.bind(
+                active=lambda _cb, on: self.app.set_auto_update(on)
+            )
+            g.add_widget(
+                row(
+                    self.auto_update_cb,
+                    label(
+                        "Install new versions automatically (looks every hour, "
+                        "not over mobile data)",
+                        15,
+                    ),
+                )
+            )
             g.add_widget(row(self.update_btn, self.restart_btn))
             self.update_status = label("", 14, MUTED)
             g.add_widget(self.update_status)
@@ -1511,7 +1527,7 @@ class TimeKeeperApp(App):
         self._start_tray()
         self.show_state()
         Clock.schedule_interval(self._tick, 0.25)
-        if updates.available():
+        if updates.available() and self.settings.auto_update:
             self.check_for_updates(automatic=True)
 
     # ---- updates (Flatpak) ----------------------------------------------
@@ -1536,7 +1552,19 @@ class TimeKeeperApp(App):
         threading.Thread(target=work, daemon=True).start()
 
     def _automatic_update(self, *_):
-        self.check_for_updates(automatic=True)
+        if self.settings.auto_update:
+            self.check_for_updates(automatic=True)
+
+    def set_auto_update(self, on: bool):
+        """Saved at once; switching it on looks for an update right away."""
+        if on == self.settings.auto_update:
+            return
+        self.settings.auto_update = on
+        save_settings(self.settings)
+        log.info("Automatic updates: %s", "on" if on else "off")
+        Clock.unschedule(self._automatic_update)
+        if on:
+            Clock.schedule_once(self._automatic_update, 1)
 
     def _update_waits(self, reason: str):
         self.updating = False
@@ -1652,8 +1680,6 @@ class TimeKeeperApp(App):
 
     def _tray_ready(self, found):
         self.tray = found
-        if found is not None:
-            self._apply_window(force=True)  # from minimized into the tray
 
     @mainthread
     def _open_from_tray(self):
@@ -1832,9 +1858,9 @@ class TimeKeeperApp(App):
             Window.borderless = False
             Window.size = WINDOW_SIZE
             Window.restore()
-            if mode == "hidden" and self.tray is not None:
-                Window.hide()
-            elif mode == "hidden":
+            if mode == "hidden":
+                # Minimized, not hidden: the app can always be reached from
+                # its task bar entry, also where the tray icon is not shown.
                 Window.minimize()
             else:
                 Window.show()

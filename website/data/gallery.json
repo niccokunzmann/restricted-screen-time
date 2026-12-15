@@ -1,52 +1,123 @@
-[
-  {
-    "file": "gallery/welcome.png",
-    "title": "First start",
-    "caption": "The app asks whether to set up this computer or to import the settings of another computer."
-  },
-  {
-    "file": "gallery/setup.png",
-    "title": "Set up",
-    "caption": "The name of the laptop and the first session with its time."
-  },
-  {
-    "file": "gallery/codes.png",
-    "title": "Authenticator codes",
-    "caption": "Scan the unlock code and the settings code with the authenticator app, then enter the current code of each to confirm."
-  },
-  {
-    "file": "gallery/import.png",
-    "title": "Import settings",
-    "caption": "Use the same codes as on another computer: import its exported settings file."
-  },
-  {
-    "file": "gallery/status.png",
-    "title": "Unlocked",
-    "caption": "The time left of the session. The window stays minimized; a parent can enter a code here for more time or the settings."
-  },
-  {
-    "file": "gallery/block.png",
-    "title": "Time is up",
-    "caption": "The block screen with the countdown and what happens when it ends."
-  },
-  {
-    "file": "gallery/power-menu.png",
-    "title": "Power menu",
-    "caption": "Shut down, standby, restart, lock or log out right away."
-  },
-  {
-    "file": "gallery/settings.png",
-    "title": "Settings",
-    "caption": "Opened with the settings code: what happens when the time is up."
-  },
-  {
-    "file": "gallery/settings-sessions.png",
-    "title": "Sessions and voice messages",
-    "caption": "Each session has its own unlock code. Voice messages remind the child before the time is up."
-  },
-  {
-    "file": "gallery/settings-other.png",
-    "title": "Other computers, updates and reset",
-    "caption": "Export the settings for another computer, check for updates, or reset the app."
-  }
-]
+{
+  "versions": [
+    {
+      "version": "0.1.24",
+      "date": "2026-12-15",
+      "note": "Light and dark colours with high contrast, the system tray, the power menu and the debug report",
+      "shots": [
+        {
+          "file": "gallery/0.1.24/welcome.png",
+          "title": "First start",
+          "caption": "The app asks whether to set up this computer or to import the settings of another computer."
+        },
+        {
+          "file": "gallery/0.1.24/setup.png",
+          "title": "Set up",
+          "caption": "The name of the laptop and the first session with its time."
+        },
+        {
+          "file": "gallery/0.1.24/codes.png",
+          "title": "Authenticator codes",
+          "caption": "Scan the unlock code and the settings code with the authenticator app, then enter the current code of each to confirm."
+        },
+        {
+          "file": "gallery/0.1.24/import.png",
+          "title": "Import settings",
+          "caption": "Use the same codes as on another computer: import its exported settings file."
+        },
+        {
+          "file": "gallery/0.1.24/status.png",
+          "title": "Unlocked",
+          "caption": "The time left of the session. The window stays minimized and opens from the task bar or the tray icon; a parent can enter a code here for more time or the settings."
+        },
+        {
+          "file": "gallery/0.1.24/block.png",
+          "title": "Time is up",
+          "caption": "The block screen with the countdown and what happens when it ends."
+        },
+        {
+          "file": "gallery/0.1.24/power-menu.png",
+          "title": "Power menu",
+          "caption": "Shut down, standby, restart, lock or log out right away."
+        },
+        {
+          "file": "gallery/0.1.24/settings.png",
+          "title": "Settings",
+          "caption": "Opened with the settings code: what happens when the time is up."
+        },
+        {
+          "file": "gallery/0.1.24/settings-sessions.png",
+          "title": "Sessions and voice messages",
+          "caption": "Each session has its own unlock code. Voice messages remind the child before the time is up."
+        },
+        {
+          "file": "gallery/0.1.24/settings-other.png",
+          "title": "Other computers, updates and reset",
+          "caption": "Export the settings for another computer, check for updates, or reset the app."
+        },
+        {
+          "file": "gallery/0.1.24/settings-light.png",
+          "title": "Light colours",
+          "caption": "The colours follow the system, or are chosen in the settings: light or dark."
+        }
+      ]
+    },
+    {
+      "version": "0.1.15",
+      "date": "2026-12-15",
+      "note": "The first gallery: dark colours, the window minimizes while the time runs.",
+      "shots": [
+        {
+          "file": "gallery/0.1.15/welcome.png",
+          "title": "First start",
+          "caption": "The app asks whether to set up this computer or to import the settings of another computer."
+        },
+        {
+          "file": "gallery/0.1.15/setup.png",
+          "title": "Set up",
+          "caption": "The name of the laptop and the first session with its time."
+        },
+        {
+          "file": "gallery/0.1.15/codes.png",
+          "title": "Authenticator codes",
+          "caption": "Scan the unlock code and the settings code with the authenticator app, then enter the current code of each to confirm."
+        },
+        {
+          "file": "gallery/0.1.15/import.png",
+          "title": "Import settings",
+          "caption": "Use the same codes as on another computer: import its exported settings file."
+        },
+        {
+          "file": "gallery/0.1.15/status.png",
+          "title": "Unlocked",
+          "caption": "The time left of the session. The window stays minimized; a parent can enter a code here for more time or the settings."
+        },
+        {
+          "file": "gallery/0.1.15/block.png",
+          "title": "Time is up",
+          "caption": "The block screen with the countdown and what happens when it ends."
+        },
+        {
+          "file": "gallery/0.1.15/power-menu.png",
+          "title": "Power menu",
+          "caption": "Shut down, standby, restart, lock or log out right away."
+        },
+        {
+          "file": "gallery/0.1.15/settings.png",
+          "title": "Settings",
+          "caption": "Opened with the settings code: what happens when the time is up."
+        },
+        {
+          "file": "gallery/0.1.15/settings-sessions.png",
+          "title": "Sessions and voice messages",
+          "caption": "Each session has its own unlock code. Voice messages remind the child before the time is up."
+        },
+        {
+          "file": "gallery/0.1.15/settings-other.png",
+          "title": "Other computers, updates and reset",
+          "caption": "Export the settings for another computer, check for updates, or reset the app."
+        }
+      ]
+    }
+  ]
+}
