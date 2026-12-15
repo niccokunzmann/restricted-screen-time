@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.29](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.29) (2026-12-15)
+
+### Documentation
+
+- How it works: the code field shows a blinking text cursor that moves with each typed digit; the laptop is black; the timer ring on the phone is gone.
+
+
 ## [0.1.28](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.28) (2026-12-15)
 
 ### Documentation

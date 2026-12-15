@@ -107,6 +107,12 @@ img { max-width: 100%; height: auto; }
 .hiw-typed-clip { transform: scaleX(0); transform-box: fill-box; transform-origin: left; }
 .hiw[data-step="4"] .hiw-typed-clip { animation: hiw-typing 2.4s steps(6, end) .4s both; }
 @keyframes hiw-typing { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* the text cursor blinks in the code field and moves with each digit */
+.hiw-caret { animation: hiw-blink 1.1s step-end infinite; }
+.hiw[data-step="4"] .hiw-caret {
+  animation: hiw-caret 2.4s steps(6, end) .4s both, hiw-blink 1.1s step-end infinite; }
+@keyframes hiw-caret { from { transform: translateX(0); } to { transform: translateX(72px); } }
+@keyframes hiw-blink { 50% { opacity: 0; } }
 /* the time left runs out */
 .hiw-bar { transform-box: fill-box; transform-origin: left; }
 .hiw[data-step="5"] .hiw-bar { animation: hiw-bar 3.6s linear .3s both; }
@@ -135,4 +141,5 @@ img { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .hiw * { transition: none !important; animation: none !important; }
   .hiw-typed-clip, .hiw-bar { transform: none; }
+  .hiw[data-step="4"] .hiw-caret { transform: translateX(72px); }
 }
