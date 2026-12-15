@@ -25,6 +25,8 @@ from pydantic import (
 )
 from pydantic import ValidationError as PydanticValidationError
 
+from .i18n import _
+
 APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 APP_NAME = "Child Time Keeper"
 WEBSITE = "https://child-time-keeper.quelltext.eu/"
@@ -32,6 +34,7 @@ ISSUES = "https://github.com/niccokunzmann/restricted-screen-time/issues/new/cho
 
 BlockAction = Literal["lock", "suspend", "logout", "restart", "shutdown", "none"]
 Appearance = Literal["system", "light", "dark"]
+Language = Literal["system", "en", "de", "fr", "es"]
 BLOCK_ACTIONS: tuple[str, ...] = (
     "lock",
     "suspend",
@@ -48,6 +51,7 @@ BLOCK_ACTION_LABELS = {
     "shutdown": "Shut down",
     "none": "Nothing (overlay only)",
 }
+# English names; shown through block_action_label() / block_action_noun().
 # Under the countdown: "10 / seconds until shutdown".
 BLOCK_ACTION_NOUNS = {
     "lock": "lock",
@@ -67,6 +71,72 @@ LIMITS = {
     "voice_record_seconds": (1, 120),
 }
 NAME_MAX = 30
+
+
+def block_action_label(action: str) -> str:
+    """The name of a block action in the current language."""
+    return {
+        "lock": _("Lock screen"),
+        "suspend": _("Standby (suspend)"),
+        "logout": _("Log out"),
+        "restart": _("Restart"),
+        "shutdown": _("Shut down"),
+        "none": _("Nothing (overlay only)"),
+    }[action]
+
+
+def block_action_noun(action: str) -> str:
+    """Under the countdown: "10 / seconds until shutdown"."""
+    return {
+        "lock": _("lock"),
+        "suspend": _("standby"),
+        "logout": _("log out"),
+        "restart": _("restart"),
+        "shutdown": _("shutdown"),
+    }.get(action, action)
+
+
+def field_title(title: str) -> str:
+    """The title of a settings field (``Field(title=...)``), translated."""
+    return {
+        "Unlock time (minutes)": _("Unlock time (minutes)"),
+        "Lock after (seconds)": _("Lock after (seconds)"),
+        "Show timer for (seconds)": _("Show timer for (seconds)"),
+        "Pause (minutes)": _("Pause (minutes)"),
+        "Minutes before lock": _("Minutes before lock"),
+        "Session name": _("Session name"),
+        "Laptop name": _("Laptop name"),
+        "Default unlock time (minutes)": _("Default unlock time (minutes)"),
+    }.get(title, title)
+
+
+def _pydantic_message(err: dict) -> str:
+    """Pydantic's English message for the errors the UI can cause, translated."""
+    ctx = err.get("ctx") or {}
+    kind = err["type"]
+    if kind == "greater_than_equal":
+        return _("Input should be greater than or equal to {ge}").format(**ctx)
+    if kind == "less_than_equal":
+        return _("Input should be less than or equal to {le}").format(**ctx)
+    if kind == "int_parsing":
+        return _(
+            "Input should be a valid integer, unable to parse string as an integer"
+        )
+    if kind == "int_from_float":
+        return _("Input should be a valid integer, got a number with a fractional part")
+    if kind == "int_type":
+        return _("Input should be a valid integer")
+    if kind == "string_too_short":
+        if ctx.get("min_length") == 1:
+            return _("String should have at least 1 character")
+        return _("String should have at least {min_length} characters").format(**ctx)
+    if kind == "string_too_long":
+        if ctx.get("max_length") == 1:
+            return _("String should have at most 1 character")
+        return _("String should have at most {max_length} characters").format(**ctx)
+    return err["msg"].removeprefix("Value error, ")
+
+
 LAPTOP_NAME_MAX = 40
 
 
@@ -116,10 +186,12 @@ def friendly(exc: PydanticValidationError, model: type[BaseModel] | None = None)
     title = None
     if model is not None and loc and loc[0] in model.model_fields:
         title = model.model_fields[loc[0]].title
-    msg = err["msg"].removeprefix("Value error, ")
+    msg = _pydantic_message(err)
     if err["type"] == "string_pattern_mismatch":
-        msg = "contains characters that are not allowed"
-    return f"{title}: {msg}." if title else f"{msg}."
+        msg = _("contains characters that are not allowed")
+    if title:
+        return _("{title}: {message}.").format(title=field_title(title), message=msg)
+    return _("{message}.").format(message=msg)
 
 
 def check(type_, value, title: str):
@@ -127,7 +199,9 @@ def check(type_, value, title: str):
     try:
         return TypeAdapter(type_).validate_python(value)
     except PydanticValidationError as exc:
-        raise ValidationError(f"{title}: {friendly(exc)}") from None
+        raise ValidationError(
+            _("{title}: {message}").format(title=title, message=friendly(exc))
+        ) from None
 
 
 # ---------------------------------------------------------------- paths
@@ -184,10 +258,15 @@ class VoiceMessage(_Model):
     def path(self) -> Path:
         return voice_dir() / self.file
 
-    def describe(self) -> str:
+    def describe(self, translate: bool = True) -> str:
+        """For the UI; ``translate=False`` gives English (debug report)."""
         if self.trigger == "on_block":
-            return "When the lock becomes active"
-        return f"{self.minutes_before} min before the lock"
+            if not translate:
+                return "When the lock becomes active"
+            return _("When the lock becomes active")
+        if not translate:
+            return f"{self.minutes_before} min before the lock"
+        return _("{minutes} min before the lock").format(minutes=self.minutes_before)
 
 
 class Settings(_Model):
@@ -200,6 +279,7 @@ class Settings(_Model):
     grace_seconds: GraceSeconds = 60  # "lock screen after X seconds"
     timer_seconds: TimerSeconds = 20  # "show timer for the last X seconds"
     appearance: Appearance = "system"  # light or dark colours
+    language: Language = "system"  # "system" follows the operating system
     auto_update: bool = True  # install new versions by itself (Flatpak)
     # Also play the "when the lock becomes active" messages when the app
     # starts with the lock, for example after a reboot.
@@ -215,22 +295,24 @@ class Settings(_Model):
     @model_validator(mode="after")
     def _cross_checks(self):
         if self.timer_seconds > self.grace_seconds:
-            raise ValueError("'Show timer for' must not be longer than 'Lock after'")
+            raise ValueError(_("'Show timer for' must not be longer than 'Lock after'"))
         if self.block_action == "none" and not self.maximize_foreground:
             raise ValueError(
-                "choose at least one blocking measure: maximize the app "
-                "or lock / standby / log out / restart / shut down"
+                _(
+                    "choose at least one blocking measure: maximize the app "
+                    "or lock / standby / log out / restart / shut down"
+                )
             )
         names = [s.name.lower() for s in self.sessions]
         if len(names) != len(set(names)):
-            raise ValueError("session names must be unique")
+            raise ValueError(_("session names must be unique"))
         secrets = [s.unlock_secret for s in self.sessions]
         if self.settings_secret is not None:
             secrets.append(self.settings_secret)
         if len(secrets) != len(set(secrets)):
-            raise ValueError("every authenticator code needs its own key")
+            raise ValueError(_("every authenticator code needs its own key"))
         if self.sessions and self.settings_secret is None:
-            raise ValueError("the settings code is missing")
+            raise ValueError(_("the settings code is missing"))
         return self
 
     @classmethod

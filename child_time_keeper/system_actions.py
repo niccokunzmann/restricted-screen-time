@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .i18n import _
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -35,7 +37,7 @@ _errors: list[tuple[bool, str]] = []
 def failure_reason() -> str:
     """A short, readable reason why the last action failed."""
     important = [text for imp, text in _errors if imp]
-    return (important or [text for _imp, text in _errors] or ["unknown"])[0]
+    return (important or [text for _imp, text in _errors] or [_("unknown")])[0]
 
 
 def describe_error(exc: BaseException) -> str:
@@ -54,7 +56,7 @@ def dry_run() -> bool:
 def _run(cmd: list[str]) -> bool:
     if not shutil.which(cmd[0]):
         log.info("Not available: %s", cmd[0])
-        _errors.append((False, f"{cmd[0]} is not available"))
+        _errors.append((False, _("{program} is not available").format(program=cmd[0])))
         return False
     try:
         # Fixed commands from this module, resolved on PATH like a shell would.
@@ -67,7 +69,13 @@ def _run(cmd: list[str]) -> bool:
         output = (result.stderr or result.stdout).decode(errors="replace").strip()
         log.warning("Failed (%s): %s: %s", result.returncode, " ".join(cmd), output)
         _errors.append(
-            (True, output or f"{' '.join(cmd)} failed ({result.returncode})")
+            (
+                True,
+                output
+                or _("{command} failed ({code})").format(
+                    command=" ".join(cmd), code=result.returncode
+                ),
+            )
         )
         return False
     log.info("Done: %s", " ".join(cmd))
@@ -111,7 +119,7 @@ def _dbus_call(
         dbus_query(bus, name, path, interface, method, signature, body)
     except ImportError:
         log.info("D-Bus is not available (jeepney is missing): %s", where)
-        _errors.append((False, "D-Bus is not available"))
+        _errors.append((False, _("D-Bus is not available")))
         return False
     except Exception as exc:  # noqa: BLE001 - any D-Bus failure -> try next method
         log.warning("Failed: %s: %s: %s", where, type(exc).__name__, exc)
@@ -119,7 +127,9 @@ def _dbus_call(
         if "Inhibitor" in str(exc):
             blockers = _log_inhibitors()
             if blockers:
-                reason += ". Blocked by: " + ", ".join(blockers)
+                reason = _("{reason}. Blocked by: {programs}").format(
+                    reason=reason, programs=", ".join(blockers)
+                )
         # A desktop service that does not exist here is just not available.
         unknown = "ServiceUnknown" in str(exc) or "UnknownMethod" in str(exc)
         _errors.append((not unknown, reason))
@@ -202,7 +212,7 @@ class Command(Way):
         if "$XDG_SESSION_ID" in args:
             session_id = os.environ.get("XDG_SESSION_ID", "")
             if not session_id:
-                _errors.append((False, "XDG_SESSION_ID is not set"))
+                _errors.append((False, _("XDG_SESSION_ID is not set")))
                 return False
             args = [session_id if a == "$XDG_SESSION_ID" else a for a in args]
         if in_flatpak():
@@ -228,7 +238,9 @@ class Call(Way):
             log.info("Done: %s", self.description)
         else:
             log.warning("Failed: %s", self.description)
-            _errors.append((True, f"{self.description} was refused"))
+            _errors.append(
+                (True, _("{action} was refused").format(action=self.description))
+            )
         return ok
 
 
@@ -443,7 +455,9 @@ def perform(action: str) -> bool:
     ways = WAYS.get(platform, {}).get(action)
     if not ways:
         log.error("Action %r is not supported on %s", action, sys.platform)
-        _errors[:] = [(True, f"not supported on {sys.platform}")]
+        _errors[:] = [
+            (True, _("not supported on {platform}").format(platform=sys.platform))
+        ]
         return False
     log.info("Action %r: starting", action)
     _errors.clear()

@@ -31,9 +31,11 @@ a = Analysis(
     pathex=[ROOT],
     hookspath=hookspath(),
     runtime_hooks=runtime_hooks(),
-    # SQL migrations, and yoyo's metadata: it finds its backends via entry points.
+    # SQL migrations, translations, and yoyo's metadata: it finds its backends via entry points.
     datas=[(os.path.join(ROOT, "child_time_keeper", "migrations"),
-            os.path.join("child_time_keeper", "migrations"))]
+            os.path.join("child_time_keeper", "migrations")),
+           (os.path.join(ROOT, "child_time_keeper", "locales"),
+            os.path.join("child_time_keeper", "locales"))]
           + copy_metadata("yoyo-migrations"),
     hiddenimports=deps.pop("hiddenimports", [])
     + collect_submodules("yoyo.backends")

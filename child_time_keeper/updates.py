@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .autostart import in_flatpak
 from .config import APP_ID
+from .i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -64,9 +65,9 @@ class Network:
         if self.available is False or (
             self.connectivity is not None and self.connectivity < FULL_CONNECTIVITY
         ):
-            return "Waiting for an internet connection."
+            return _("Waiting for an internet connection.")
         if self.metered:
-            return "Waiting for a connection without mobile data."
+            return _("Waiting for a connection without mobile data.")
         return None
 
 
@@ -124,7 +125,7 @@ def update(timeout: float = 900) -> Result:
     the portal), with ``flatpak update`` on the computer itself.
     """
     if not available():
-        return Result(False, "Updates are only available in the Flatpak version.")
+        return Result(False, _("Updates are only available in the Flatpak version."))
     result = _portal_update(timeout)
     if result.failed:
         log.info("%s Trying flatpak update on the computer itself.", result.message)
@@ -176,9 +177,17 @@ def _host_update(timeout: float) -> Result | None:
         )
         if done.returncode:
             reason = (done.stderr or done.stdout).strip().splitlines()
-            reason = reason[-1] if reason else f"exit code {done.returncode}"
+            reason = (
+                reason[-1]
+                if reason
+                else _("exit code {code}").format(code=done.returncode)
+            )
             log.warning("flatpak update %s failed: %s", where, reason)
-            return Result(False, f"The update failed: {reason}", failed=True)
+            return Result(
+                False,
+                _("The update failed: {reason}").format(reason=reason),
+                failed=True,
+            )
         commit = _host(["flatpak", "info", where, "--show-commit", APP_ID], 60)
     except (OSError, subprocess.SubprocessError) as exc:
         log.warning("flatpak update on the computer failed: %s", exc)
@@ -187,8 +196,8 @@ def _host_update(timeout: float) -> Result | None:
     running = flatpak_info().get("app-commit", "")
     log.info("flatpak update %s: running %s, installed %s", where, running, newest)
     if newest and running and newest != running:
-        return Result(True, "The new version is installed.")
-    return Result(False, "This is the newest version.")
+        return Result(True, _("The new version is installed."))
+    return Result(False, _("This is the newest version."))
 
 
 def _portal_update(timeout: float) -> Result:
@@ -211,10 +220,14 @@ def _portal_update(timeout: float) -> Result:
             finally:
                 _call(conn, monitor, MONITOR, "Close", "", ())
     except TimeoutError:
-        return Result(False, "The update did not finish in time.", failed=True)
+        return Result(False, _("The update did not finish in time."), failed=True)
     except Exception as exc:
         log.exception("Update failed")
-        return Result(False, f"Could not check for updates: {exc}", failed=True)
+        return Result(
+            False,
+            _("Could not check for updates: {problem}").format(problem=exc),
+            failed=True,
+        )
 
 
 def _wait(conn, progress, deadline: float) -> Result:
@@ -223,12 +236,18 @@ def _wait(conn, progress, deadline: float) -> Result:
         info = {key: value for key, (_sig, value) in signal.body[0].items()}
         status = info.get("status", STATUS_RUNNING)
         if status == STATUS_EMPTY:
-            return Result(False, "This is the newest version.")
+            return Result(False, _("This is the newest version."))
         if status == STATUS_DONE:
-            return Result(True, "The new version is installed.")
+            return Result(True, _("The new version is installed."))
         if status == STATUS_FAILED:
-            reason = info.get("error_message") or info.get("error") or "unknown error"
-            return Result(False, f"The update failed: {reason}", failed=True)
+            reason = (
+                info.get("error_message") or info.get("error") or _("unknown error")
+            )
+            return Result(
+                False,
+                _("The update failed: {reason}").format(reason=reason),
+                failed=True,
+            )
 
 
 # Carried over to the new version: the app's own settings (CTK_DRY_RUN,

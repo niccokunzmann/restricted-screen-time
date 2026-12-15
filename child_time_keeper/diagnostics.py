@@ -135,7 +135,7 @@ def _settings(settings) -> list[str]:
         "sessions: "
         + (", ".join(f"{x.name} ({x.minutes} min)" for x in s.sessions) or "none"),
         "voice messages: "
-        + (", ".join(m.describe() for m in s.voice_messages) or "none"),
+        + (", ".join(m.describe(translate=False) for m in s.voice_messages) or "none"),
     ]
 
 

@@ -12,6 +12,7 @@ import wave
 from pathlib import Path
 
 from .config import LIMITS, voice_dir
+from .i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ MAX_SECONDS = LIMITS["voice_record_seconds"][1]
 
 @functools.cache
 def _load_sounddevice():
-    """Return ``(sounddevice module or None, error message)``, importing once."""
+    """Return ``(sounddevice module or None, error)``, importing once."""
     original = ctypes.util.find_library
 
     def find_library(name):
@@ -37,9 +38,8 @@ def _load_sounddevice():
     try:
         import sounddevice
     except Exception as exc:  # noqa: BLE001 - OSError if PortAudio is missing
-        error = f"Recording is not available: {exc}"
-        log.warning("%s", error)
-        return None, error
+        log.warning("Recording is not available: %s", exc)
+        return None, str(exc)
     finally:
         ctypes.util.find_library = original
     return sounddevice, ""
@@ -47,7 +47,9 @@ def _load_sounddevice():
 
 def recording_available() -> tuple[bool, str]:
     sd, error = _load_sounddevice()
-    return (sd is not None, error)
+    if sd is not None:
+        return True, ""
+    return False, _("Recording is not available: {problem}").format(problem=error)
 
 
 class Recorder:

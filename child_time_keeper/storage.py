@@ -21,6 +21,7 @@ from pathlib import Path
 from yoyo import get_backend, read_migrations
 
 from .config import Settings, ValidationError, config_dir, voice_dir
+from .i18n import _
 
 log = logging.getLogger(__name__)
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
@@ -41,6 +42,7 @@ SETTINGS_COLUMNS = (
     "appearance",
     "auto_update",
     "voice_on_start",
+    "language",
 )
 SESSION_COLUMNS = ("id", "name", "minutes", "unlock_secret", "last_unlock_step")
 VOICE_COLUMNS = ("id", "trigger", "file", "minutes_before")
@@ -89,7 +91,7 @@ def connect(path: Path | None = None):
 
 def _insert(conn, table: str, columns: tuple[str, ...], row: dict, **extra) -> None:
     cols = (*columns, *extra)
-    marks = ", ".join("?" for _ in cols)
+    marks = ", ".join("?" for _col in cols)
     # Table and column names are constants of this module; values are bound.
     conn.execute(
         f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({marks})",  # noqa: S608
@@ -151,7 +153,7 @@ def legacy_settings(data: dict) -> Settings:
     first session's settings code becomes the one settings code.
     """
     if not isinstance(data, dict):
-        msg = "The settings file does not contain settings."
+        msg = _("The settings file does not contain settings.")
         raise ValidationError(msg)
     data = dict(data)
     sessions = [dict(s) for s in data.get("sessions") or [] if isinstance(s, dict)]
@@ -176,11 +178,11 @@ def read_legacy(legacy: Path) -> Settings:
     try:
         data = json.loads(legacy.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        msg = "The settings of the earlier version cannot be read."
+        msg = _("The settings of the earlier version cannot be read.")
         raise ValidationError(msg) from None
     settings = legacy_settings(data)
     if not settings.registered:
-        msg = "The earlier version was never set up."
+        msg = _("The earlier version was never set up.")
         raise ValidationError(msg)
     return settings
 

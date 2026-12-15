@@ -12,22 +12,23 @@ APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     from . import __version__
+    from .i18n import _
 
     ap = argparse.ArgumentParser(
         prog="child-time-keeper",
-        description="Blocks the computer when the screen time is over.",
+        description=_("Blocks the computer when the screen time is over."),
     )
     ap.add_argument("--version", action="version", version=__version__)
     ap.add_argument(
         "--reset",
         action="store_true",
-        help="delete all settings and start again with the first setup",
+        help=_("delete all settings and start again with the first setup"),
     )
-    ap.add_argument("--yes", action="store_true", help="--reset without asking")
+    ap.add_argument("--yes", action="store_true", help=_("--reset without asking"))
     ap.add_argument(
         "--debug-report",
         action="store_true",
-        help="print a report for finding problems (no secrets) and quit",
+        help=_("print a report for finding problems (no secrets) and quit"),
     )
     # Unknown options are ignored, as before there were any (some systems add
     # their own when they start a program).
@@ -39,41 +40,49 @@ def _reset(lock, yes: bool) -> int:
     from filelock import Timeout
 
     from .config import config_dir
+    from .i18n import _
     from .storage import reset_all
 
     try:
         lock.acquire(timeout=0)
     except Timeout:
         print(
-            "Child Time Keeper is running. Stop it first, then reset:\n"
-            f"  flatpak kill {APP_ID}\n"
-            "(Without Flatpak, end the child-time-keeper process.)",
+            _(
+                "Child Time Keeper is running. Stop it first, then reset:\n"
+                "  {command}\n"
+                "(Without Flatpak, end the child-time-keeper process.)"
+            ).format(command=f"flatpak kill {APP_ID}"),
             file=sys.stderr,
         )
         return 1
     try:
         if not yes:
             print(
-                "This deletes all settings of Child Time Keeper on this computer: "
-                "the sessions, the settings code, the voice messages and the "
-                f"remaining time ({config_dir()}). The authenticator entries on "
-                "the phone stop working."
+                _(
+                    "This deletes all settings of Child Time Keeper on this "
+                    "computer: the sessions, the settings code, the voice "
+                    "messages and the remaining time ({folder}). The "
+                    "authenticator entries on the phone stop working."
+                ).format(folder=config_dir())
             )
             try:
-                answer = input("Type reset to continue: ")
+                answer = input(_("Type reset to continue: "))
             except EOFError:
                 answer = ""
             if answer.strip().lower() != "reset":
-                print("Nothing was changed.")
+                print(_("Nothing was changed."))
                 return 1
         reset_all()
-        print("Done. The app starts with the first setup next time.")
+        print(_("Done. The app starts with the first setup next time."))
         return 0
     finally:
         lock.release()
 
 
 def main(argv: list[str] | None = None) -> int:
+    from . import i18n
+
+    i18n.use("system")  # the command line follows the system's language
     args = _arguments(argv)
     from logging.handlers import RotatingFileHandler
 
@@ -137,7 +146,9 @@ def main(argv: list[str] | None = None) -> int:
 
     from .app import TimeKeeperApp
 
-    TimeKeeperApp(load_settings()).run()
+    settings = load_settings()
+    i18n.use(settings.language)
+    TimeKeeperApp(settings).run()
     return 0
 
 

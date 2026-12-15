@@ -16,6 +16,8 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 
+from .i18n import _
+
 log = logging.getLogger(__name__)
 
 # Roles, used by app.py instead of colours.
@@ -27,7 +29,17 @@ NORMAL = "normal"
 ROLES = (NORMAL, ACCENT, DANGER, OK, MUTED)
 
 APPEARANCES = ("system", "light", "dark")
+# English names; shown through appearance_label().
 APPEARANCE_LABELS = {"system": "Like the system", "light": "Light", "dark": "Dark"}
+
+
+def appearance_label(appearance: str) -> str:
+    """The name of an appearance setting in the current language."""
+    return {
+        "system": _("Like the system"),
+        "light": _("Light"),
+        "dark": _("Dark"),
+    }[appearance]
 
 
 def rgb(hex_color: str) -> tuple[float, float, float, float]:

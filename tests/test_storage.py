@@ -48,6 +48,7 @@ def test_migrations_apply_once(db):
         "0003_appearance",
         "0004_auto_update",
         "0005_voice_on_start",
+        "0006_language",
     ]
     assert storage.migrate(db) == []
     if sys.platform != "win32":
@@ -296,3 +297,13 @@ def test_voice_on_start_is_off_and_kept(db):
     settings.voice_on_start = True
     storage.save_settings(settings, db)
     assert storage.load_settings(db).voice_on_start
+
+
+def test_language_is_saved(tmp_path):
+    db = tmp_path / "settings.sqlite3"
+    storage.migrate(db)
+    s = storage.load_settings(db)
+    assert s.language == "system"
+    s.language = "fr"
+    storage.save_settings(s, db)
+    assert storage.load_settings(db).language == "fr"

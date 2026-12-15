@@ -368,6 +368,13 @@ site follows the browser's language. Every change to a text needs all four:
 
 `tests/test_translations.py` fails when a translation is missing.
 
+The app is in the same four languages. It follows the system's language; the
+settings have a **Language** choice. Texts are written in English in the code
+inside `_()` (from `child_time_keeper/i18n.py`), and
+`child_time_keeper/locales/de.json`, `fr.json`, `es.json` map each English text
+to its translation. `tests/test_app_translations.py` fails when a text has no
+translation or a translation loses a `{placeholder}`.
+
 ## Rescue
 
 Locked out (phone lost, codes don't work)? The website's

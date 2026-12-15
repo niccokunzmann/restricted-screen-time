@@ -46,6 +46,7 @@ from .config import (
     VoiceFile,
     voice_dir,
 )
+from .i18n import _
 
 FORMAT = "child-time-keeper-settings"
 VERSION = 1
@@ -59,15 +60,19 @@ PASSWORD_MAX = 200
 def password_problem(password: str, repeated: str | None = None) -> str | None:
     """Why ``password`` cannot protect an export, or None if it can."""
     if not password:
-        return "Enter a password."
+        return _("Enter a password.")
     if not password.strip():
-        return "The password must not be only spaces."
+        return _("The password must not be only spaces.")
     if len(password) < PASSWORD_MIN:
-        return f"The password needs at least {PASSWORD_MIN} characters."
+        return _("The password needs at least {count} characters.").format(
+            count=PASSWORD_MIN
+        )
     if len(password) > PASSWORD_MAX:
-        return f"The password must not be longer than {PASSWORD_MAX} characters."
+        return _("The password must not be longer than {count} characters.").format(
+            count=PASSWORD_MAX
+        )
     if repeated is not None and repeated != password:
-        return "The passwords are not the same."
+        return _("The passwords are not the same.")
     return None
 
 
@@ -225,21 +230,25 @@ def find_exports(directory: Path | None = None) -> list[Path]:
 
 def read_export(path: Path, password: str) -> Imported:
     """Decrypt and validate a settings file. Raises ValidationError."""
-    not_ours = ValidationError("This is not a Child Time Keeper settings file.")
+    not_ours = ValidationError(_("This is not a Child Time Keeper settings file."))
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             raise not_ours
         raw = path.read_bytes()
     except OSError as exc:
-        raise ValidationError(f"Cannot read the file: {exc.strerror}.") from None
+        raise ValidationError(
+            _("Cannot read the file: {problem}.").format(problem=exc.strerror)
+        ) from None
     try:
         envelope = _Envelope.model_validate_json(raw)
     except PydanticValidationError:
         raise not_ours from None
     if envelope.version > VERSION:
         raise ValidationError(
-            "The file was made by a newer version of Child Time Keeper. "
-            "Please update this computer first."
+            _(
+                "The file was made by a newer version of Child Time Keeper. "
+                "Please update this computer first."
+            )
         )
     kdf = envelope.kdf
     try:
@@ -247,19 +256,21 @@ def read_export(path: Path, password: str) -> Imported:
         fernet = _fernet(password, salt, kdf.n, kdf.r, kdf.p)
         plain = fernet.decrypt(envelope.data.encode())
     except (InvalidToken, binascii.Error, ValueError):
-        raise ValidationError("Wrong password, or the file is damaged.") from None
+        raise ValidationError(_("Wrong password, or the file is damaged.")) from None
     try:
         payload = _PayloadV1.model_validate_json(plain)
     except PydanticValidationError as exc:
         err = exc.errors()[0]
         where = ".".join(str(x) for x in err["loc"])
         raise ValidationError(
-            f"The settings in the file are not valid ({where}: {err['msg']})."
+            _("The settings in the file are not valid ({where}: {problem}).").format(
+                where=where, problem=err["msg"]
+            )
         ) from None
     wanted = {m.file for m in payload.settings.voice_messages}
     if payload.voice_files.keys() != wanted:
         raise ValidationError(
-            "The voice recordings in the file do not match its voice messages."
+            _("The voice recordings in the file do not match its voice messages.")
         )
     try:
         voice_files = {
@@ -267,9 +278,9 @@ def read_export(path: Path, password: str) -> Imported:
             for name, data in payload.voice_files.items()
         }
     except binascii.Error:
-        raise ValidationError("A voice message in the file is damaged.") from None
+        raise ValidationError(_("A voice message in the file is damaged.")) from None
     if any(v[:4] != b"RIFF" or v[8:12] != b"WAVE" for v in voice_files.values()):
-        raise ValidationError("A voice message in the file is damaged.")
+        raise ValidationError(_("A voice message in the file is damaged."))
     # The rules that combine fields (timer <= grace, unique names and keys, ...).
     imported = Settings.parse(payload.settings.model_dump())
     return Imported(imported, voice_files)

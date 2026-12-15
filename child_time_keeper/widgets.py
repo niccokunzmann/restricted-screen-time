@@ -134,7 +134,13 @@ def button(text, on_press=None, color=ACCENT, width=None, height=44, **kw) -> Bu
     btn.bind(disabled=paint)
     paint(btn, btn.disabled)
     if width is not None:
+        # At least this wide, wider when a translation needs more room.
         btn.size_hint_x, btn.width = None, dp(width)
+        btn.bind(
+            texture_size=lambda b, ts: setattr(
+                b, "width", max(dp(width), ts[0] + dp(24))
+            )
+        )
     if on_press:
         btn.bind(on_release=lambda *_: on_press())
     return btn

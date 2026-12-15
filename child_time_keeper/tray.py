@@ -17,6 +17,7 @@ import threading
 from typing import TYPE_CHECKING
 
 from .config import APP_ID, APP_NAME
+from .i18n import _
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -143,7 +144,7 @@ def item_properties() -> dict[str, tuple[str, object]]:
         "Status": ("s", "Active"),
         "IconName": ("s", APP_ID),
         "IconPixmap": ("a(iiay)", pixmaps),
-        "ToolTip": ("(sa(iiay)ss)", ("", [], APP_NAME, "Click to open")),
+        "ToolTip": ("(sa(iiay)ss)", ("", [], APP_NAME, _("Click to open"))),
         "ItemIsMenu": ("b", False),
     }
 
@@ -237,7 +238,9 @@ class WindowsTray:
             image = Image.frombytes("RGBA", (64, 64), icon_rgba(64))
             menu = pystray.Menu(
                 pystray.MenuItem(
-                    f"Open {APP_NAME}", lambda *_: self.on_activate(), default=True
+                    _("Open {app}").format(app=APP_NAME),
+                    lambda *_args: self.on_activate(),
+                    default=True,
                 )
             )
             self.icon = pystray.Icon("child-time-keeper", image, APP_NAME, menu)

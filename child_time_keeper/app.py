@@ -27,6 +27,7 @@ from . import (
     autostart,
     diagnostics,
     focus,
+    i18n,
     system_actions,
     theme,
     totp,
@@ -36,8 +37,6 @@ from . import (
 )
 from .config import (
     APP_NAME,
-    BLOCK_ACTION_LABELS,
-    BLOCK_ACTION_NOUNS,
     BLOCK_ACTIONS,
     ISSUES,
     LAPTOP_NAME_MAX,
@@ -53,9 +52,12 @@ from .config import (
     ValidationError,
     VoiceMessage,
     VoiceMinutes,
+    block_action_label,
+    block_action_noun,
     check,
 )
 from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
+from .i18n import _
 from .icons import Icon
 from .qr import qr_texture
 from .sleepwatch import SleepWatch
@@ -142,19 +144,24 @@ class ImportForm:
     def add_to(self, g: GridLayout) -> None:
         g.add_widget(
             label(
-                "Put the settings file into the Downloads folder of this computer "
-                f"({transfer.downloads_dir()}), then choose it here.",
+                _(
+                    "Put the settings file into the Downloads folder of this "
+                    "computer ({folder}), then choose it here."
+                ).format(folder=transfer.downloads_dir()),
                 14,
                 MUTED,
             )
         )
         self.files = spinner(size_hint_y=None, height=dp(44))
         g.add_widget(
-            row(self.files, button("Look again", self.refresh, color=MUTED, width=150))
+            row(
+                self.files,
+                button(_("Look again"), self.refresh, color=MUTED, width=150),
+            )
         )
-        self.password = password_input("Password of the settings file")
+        self.password = password_input(_("Password of the settings file"))
         g.add_widget(self.password)
-        g.add_widget(row(button("Import settings", self._import, width=220)))
+        g.add_widget(row(button(_("Import settings"), self._import, width=220)))
         self.status = label("", 15, DANGER)
         g.add_widget(self.status)
         self.refresh()
@@ -162,12 +169,12 @@ class ImportForm:
     def refresh(self) -> None:
         self.paths = {p.name: p for p in transfer.find_exports()}
         self.files.values = list(self.paths)
-        self.files.text = next(iter(self.paths), "No settings file in Downloads")
+        self.files.text = next(iter(self.paths), _("No settings file in Downloads"))
 
     def _import(self) -> None:
         path = self.paths.get(self.files.text)
         if path is None:
-            self.status.text = "Choose a settings file first."
+            self.status.text = _("Choose a settings file first.")
             return
         try:
             imported = transfer.read_export(path, self.password.text)
@@ -204,35 +211,39 @@ class RegisterScreen(Screen):
     def _build_welcome(self) -> None:
         g = self.grid
         g.clear_widgets()
-        g.add_widget(label(f"Welcome to {APP_NAME}", 28, bold=True))
+        g.add_widget(label(_("Welcome to {app}").format(app=APP_NAME), 28, bold=True))
         g.add_widget(
             label(
-                "This computer will be blocked when the allowed time is over. "
-                "A parent unlocks it with a 6-digit code from an authenticator "
-                "app (Google Authenticator, Microsoft Authenticator, Aegis, "
-                "FreeOTP, 2FAS, ...).",
+                _(
+                    "This computer will be blocked when the allowed time is over. "
+                    "A parent unlocks it with a 6-digit code from an authenticator "
+                    "app (Google Authenticator, Microsoft Authenticator, Aegis, "
+                    "FreeOTP, 2FAS, ...)."
+                ),
                 15,
                 MUTED,
             )
         )
         g.add_widget(
             label(
-                f"Do you already use {APP_NAME} on another computer and want to "
-                "import its settings here? Then this computer uses the same "
-                "authenticator codes.",
+                _(
+                    "Do you already use {app} on another computer and want to "
+                    "import its settings here? Then this computer uses the same "
+                    "authenticator codes."
+                ).format(app=APP_NAME),
                 18,
             )
         )
         g.add_widget(
             row(
-                button("No, set up this computer", self._build_form),
-                button("Yes, import settings", self._build_import, color=OK),
+                button(_("No, set up this computer"), self._build_form),
+                button(_("Yes, import settings"), self._build_import, color=OK),
                 height=56,
             )
         )
 
     def _laptop_field(self, g: GridLayout) -> None:
-        g.add_widget(label("Name of this laptop", 15))
+        g.add_widget(label(_("Name of this laptop"), 15))
         self.laptop_in = PatternInput(
             text=self.app.settings.laptop_name,
             allowed=r"[A-Za-z0-9._@-]",
@@ -243,11 +254,13 @@ class RegisterScreen(Screen):
     def _build_import(self) -> None:
         g = self.grid
         g.clear_widgets()
-        g.add_widget(label("Import settings", 28, bold=True))
+        g.add_widget(label(_("Import settings"), 28, bold=True))
         g.add_widget(
             label(
-                "On the other computer, open the settings and choose "
-                "Other computers > Export. Copy the file to this computer.",
+                _(
+                    "On the other computer, open the settings and choose "
+                    "Other computers > Export. Copy the file to this computer."
+                ),
                 15,
                 MUTED,
             )
@@ -257,7 +270,9 @@ class RegisterScreen(Screen):
         g.add_widget(self.error)
         self.import_form = ImportForm(self._imported)
         self.import_form.add_to(g)
-        g.add_widget(row(button("Back", self._build_welcome, color=MUTED), height=48))
+        g.add_widget(
+            row(button(_("Back"), self._build_welcome, color=MUTED), height=48)
+        )
 
     # ---- step 1: name & minutes -----------------------------------------
     def _build_form(self) -> None:
@@ -265,27 +280,31 @@ class RegisterScreen(Screen):
         g.clear_widgets()
         s = self.app.settings
         if self.first_time:
-            g.add_widget(label("Set up this computer", 28, bold=True))
+            g.add_widget(label(_("Set up this computer"), 28, bold=True))
             self._laptop_field(g)
         else:
-            g.add_widget(label("Register a new session", 28, bold=True))
+            g.add_widget(label(_("Register a new session"), 28, bold=True))
             g.add_widget(
                 label(
-                    "The session gets its own unlock code in the authenticator "
-                    "app. The settings code stays the same.",
+                    _(
+                        "The session gets its own unlock code in the authenticator "
+                        "app. The settings code stays the same."
+                    ),
                     15,
                     MUTED,
                 )
             )
             self.laptop_in = None
-        g.add_widget(label("Session name (e.g. Homework, Gaming)", 15))
+        g.add_widget(label(_("Session name (e.g. Homework, Gaming)"), 15))
         # Back from the QR codes keeps what was entered.
         d = self.draft
         default_name = d.name if d else "Default" if self.first_time else ""
         self.name_in = PatternInput(text=default_name, max_len=NAME_MAX)
         g.add_widget(self.name_in)
         lo, hi = LIMITS["unlock_minutes"]
-        g.add_widget(label(f"Unlock time in minutes ({lo}-{hi})", 15))
+        g.add_widget(
+            label(_("Unlock time in minutes ({min}-{max})").format(min=lo, max=hi), 15)
+        )
         minutes = d.minutes if d else s.default_unlock_minutes
         self.minutes_in = DigitInput(text=str(minutes), max_len=4)
         g.add_widget(self.minutes_in)
@@ -294,8 +313,10 @@ class RegisterScreen(Screen):
         back = self._build_welcome if self.first_time else self.app.show_settings
         g.add_widget(
             row(
-                button("Back" if self.first_time else "Cancel", back, color=MUTED),
-                button("Create authenticator codes", self._create),
+                button(
+                    _("Back") if self.first_time else _("Cancel"), back, color=MUTED
+                ),
+                button(_("Create authenticator codes"), self._create),
                 height=48,
             )
         )
@@ -303,9 +324,9 @@ class RegisterScreen(Screen):
     def _imported(self, imported: transfer.Imported) -> None:
         s = self.app.settings
         undo = self.app.undo
-        undo.push("the import of the settings", s)
+        undo.push(_("the import of the settings"), s)
         try:
-            s.laptop_name = check(LaptopName, self.laptop_in.text, "Laptop name")
+            s.laptop_name = check(LaptopName, self.laptop_in.text, _("Laptop name"))
             transfer.apply_import(s, imported)
             save_settings(s)
         except ValidationError as exc:
@@ -319,10 +340,10 @@ class RegisterScreen(Screen):
         try:
             if self.laptop_in is not None:
                 self.app.settings.laptop_name = check(
-                    LaptopName, self.laptop_in.text, "Laptop name"
+                    LaptopName, self.laptop_in.text, _("Laptop name")
                 )
             name = self._new_session_name(self.name_in.text)
-            minutes = check(UnlockMinutes, self.minutes_in.text, "Unlock time")
+            minutes = check(UnlockMinutes, self.minutes_in.text, _("Unlock time"))
         except ValidationError as exc:
             self.error.text = str(exc)
             return
@@ -338,9 +359,11 @@ class RegisterScreen(Screen):
         self._build_codes()
 
     def _new_session_name(self, text: str) -> str:
-        name = check(Name, text, "Session name")
+        name = check(Name, text, _("Session name"))
         if any(x.name.lower() == name.lower() for x in self.app.settings.sessions):
-            raise ValidationError(f"Session name '{name}' already exists.")
+            raise ValidationError(
+                _("Session name '{name}' already exists.").format(name=name)
+            )
         return name
 
     # ---- step 2: QR codes + verification --------------------------------
@@ -360,7 +383,9 @@ class RegisterScreen(Screen):
         )
         panel.add_widget(
             label(
-                f"[b]Account:[/b] {totp.clean_label(account)}",
+                _("[b]Account:[/b] {account}").format(
+                    account=totp.clean_label(account)
+                ),
                 13,
                 MUTED,
                 halign="center",
@@ -368,7 +393,9 @@ class RegisterScreen(Screen):
         )
         panel.add_widget(
             label(
-                f"[b]Key (manual entry):[/b]\n{totp.format_secret(secret)}",
+                _("[b]Key (manual entry):[/b]\n{key}").format(
+                    key=totp.format_secret(secret)
+                ),
                 13,
                 MUTED,
                 halign="center",
@@ -396,39 +423,45 @@ class RegisterScreen(Screen):
         g.add_widget(self.error)
         g.add_widget(
             row(
-                button("Back", back, color=MUTED),
-                button("Confirm", on_confirm, color=OK),
+                button(_("Back"), back, color=MUTED),
+                button(_("Confirm"), on_confirm, color=OK),
                 height=48,
             )
         )
         return inputs
 
-    def _unlock_entry(self, session: Session, title: str = "Unlock code"):
+    def _unlock_entry(self, session: Session, title: str | None = None):
         laptop = self.app.settings.laptop_name
+        # The account name in the authenticator app stays English: otpauth
+        # labels allow only a few ASCII characters (totp.clean_label).
         account = f"Unlock {session.name} ({session.minutes} min) {laptop}"
-        return (title, session.unlock_secret, account, "Unlock code (6 digits)")
+        title = title or _("Unlock code")
+        return (title, session.unlock_secret, account, _("Unlock code (6 digits)"))
 
-    def _settings_entry(self, secret: str, title: str = "Settings code"):
+    def _settings_entry(self, secret: str, title: str | None = None):
         account = f"Settings {self.app.settings.laptop_name}"
-        return (title, secret, account, "Settings code (6 digits)")
+        title = title or _("Settings code")
+        return (title, secret, account, _("Settings code (6 digits)"))
 
     def _build_codes(self) -> None:
         d, settings_secret = self.draft, self.draft_settings_secret
-        heading = f"Session '{d.name}' - {d.minutes} min"
+        heading = _("Session '{name}' - {minutes} min").format(
+            name=d.name, minutes=d.minutes
+        )
         if settings_secret:
-            text = (
+            text = _(
                 "Scan BOTH QR codes with the parent's authenticator app (or type "
                 "the keys). Then enter the current code of each entry to confirm. "
                 "The settings code is the same for all sessions."
             )
             entries = [
-                self._unlock_entry(d, "1. Unlock code"),
+                self._unlock_entry(d, _("1. Unlock code")),
                 self._settings_entry(
-                    settings_secret, "2. Settings code (all sessions)"
+                    settings_secret, _("2. Settings code (all sessions)")
                 ),
             ]
         else:
-            text = (
+            text = _(
                 "Scan the QR code with the parent's authenticator app (or type the "
                 "key). Then enter the current code to confirm. The settings code "
                 "stays the same."
@@ -441,17 +474,21 @@ class RegisterScreen(Screen):
         self.settings_in = inputs[1] if settings_secret else None
 
     # ---- configure an authenticator again (another or a new phone) -------
-    RECONFIGURE_TEXT = (
-        "Scan the QR code with an authenticator app, for example on a second or "
-        "a new phone (or type the key). The code stays the same: phones that "
-        "already have it keep working. Enter the current code to check it."
-    )
+    @staticmethod
+    def reconfigure_text() -> str:
+        return _(
+            "Scan the QR code with an authenticator app, for example on a second "
+            "or a new phone (or type the key). The code stays the same: phones "
+            "that already have it keep working. Enter the current code to check it."
+        )
 
     def open_session_codes(self, session: Session) -> None:
         self.first_time = False
         (code_in,) = self._show_codes(
-            f"Authenticator for '{session.name}' - {session.minutes} min",
-            self.RECONFIGURE_TEXT,
+            _("Authenticator for '{name}' - {minutes} min").format(
+                name=session.name, minutes=session.minutes
+            ),
+            self.reconfigure_text(),
             [self._unlock_entry(session)],
             self.app.show_settings,
             lambda: self._check_session_code(session, code_in),
@@ -462,7 +499,7 @@ class RegisterScreen(Screen):
             session.unlock_secret, code_in.text, last_step=session.last_unlock_step
         )
         if step is None:
-            self.error.text = "The unlock code is wrong."
+            self.error.text = _("The unlock code is wrong.")
             return
         session.last_unlock_step = step  # this code can't unlock any more
         save_settings(self.app.settings)
@@ -472,8 +509,8 @@ class RegisterScreen(Screen):
         self.first_time = False
         s = self.app.settings
         (code_in,) = self._show_codes(
-            "Authenticator for the settings code",
-            self.RECONFIGURE_TEXT,
+            _("Authenticator for the settings code"),
+            self.reconfigure_text(),
             [self._settings_entry(s.settings_secret)],
             self.app.show_settings,
             lambda: self._check_settings_code(code_in),
@@ -485,7 +522,7 @@ class RegisterScreen(Screen):
             s.settings_secret, code_in.text, last_step=s.last_settings_step
         )
         if step is None:
-            self.error.text = "The settings code is wrong."
+            self.error.text = _("The settings code is wrong.")
             return
         s.last_settings_step = step
         save_settings(s)
@@ -498,19 +535,19 @@ class RegisterScreen(Screen):
         if settings_secret:
             settings_step = totp.verify(settings_secret, self.settings_in.text)
             if unlock_step is None and settings_step is None:
-                self.error.text = (
+                self.error.text = _(
                     "Both codes are wrong. Check that the phone's time is "
                     "correct and that you used the right entries."
                 )
                 return
         if unlock_step is None:
-            self.error.text = "The unlock code is wrong."
+            self.error.text = _("The unlock code is wrong.")
             return
         if settings_secret and settings_step is None:
-            self.error.text = "The settings code is wrong."
+            self.error.text = _("The settings code is wrong.")
             return
         s = self.app.settings
-        self.app.undo.push(f"the new session '{d.name}'", s)
+        self.app.undo.push(_("the new session '{name}'").format(name=d.name), s)
         d.last_unlock_step = unlock_step
         s.sessions.append(d)
         if settings_secret:
@@ -531,13 +568,18 @@ class RegisterScreen(Screen):
 
 
 # The power menu on the "Time is up" screen, top to bottom.
-POWER_MENU = (
-    ("shutdown", "Shut down"),
-    ("suspend", "Standby"),
-    ("restart", "Restart"),
-    ("lock", "Lock"),
-    ("logout", "Log out"),
-)
+POWER_MENU = ("shutdown", "suspend", "restart", "lock", "logout")
+
+
+def power_menu_label(action: str) -> str:
+    """The text of an entry of the power menu."""
+    return {
+        "shutdown": _("Shut down"),
+        "suspend": _("Standby"),
+        "restart": _("Restart"),
+        "lock": _("Lock"),
+        "logout": _("Log out"),
+    }[action]
 
 
 class PowerMenu(BoxLayout):
@@ -558,7 +600,7 @@ class PowerMenu(BoxLayout):
             self._rect = RoundedRectangle(radius=[dp(10)])
         self.bind(pos=self._sync, size=self._sync)
         self.buttons = {}
-        for action, text in POWER_MENU:
+        for action in POWER_MENU:
             btn = Button(
                 background_normal="",
                 background_color=(0, 0, 0, 0),
@@ -569,7 +611,11 @@ class PowerMenu(BoxLayout):
             inner.add_widget(
                 Icon(kind=action, color=theme.text(), size_hint_x=None, width=dp(30))
             )
-            inner.add_widget(label(text, 18, height=36, pos_hint={"center_y": 0.5}))
+            inner.add_widget(
+                label(
+                    power_menu_label(action), 18, height=36, pos_hint={"center_y": 0.5}
+                )
+            )
             btn.add_widget(inner)
             btn.bind(
                 pos=lambda b, _v, i=inner: setattr(i, "pos", b.pos),
@@ -579,7 +625,7 @@ class PowerMenu(BoxLayout):
             self.buttons[action] = btn
             self.add_widget(btn)
 
-    def _sync(self, *_):
+    def _sync(self, *_args):
         self._rect.pos, self._rect.size = self.pos, self.size
 
 
@@ -597,13 +643,13 @@ class BlockScreen(Screen):
             width=dp(560),
             height=dp(460),
         )
-        self.title = label("Time is up", 40, bold=True, halign="center")
+        self.title = label(_("Time is up"), 40, bold=True, halign="center")
         self.subtitle = label("", 18, MUTED, halign="center")
         self.code_in = DigitInput(
-            hint_text="Unlock code", font_size=dp(30), height=dp(64), halign="center"
+            hint_text=_("Unlock code"), font_size=dp(30), height=dp(64), halign="center"
         )
         self.code_in.bind(
-            text=self._on_text, on_text_validate=lambda *_: self._submit()
+            text=self._on_text, on_text_validate=lambda *_args: self._submit()
         )
         self.message = label("", 16, DANGER, halign="center")
         self.timer = label("", 56, DANGER, bold=True, halign="center", height=80)
@@ -634,7 +680,7 @@ class BlockScreen(Screen):
         self.power_icon = Icon(kind="power", color=theme.text())
         self.power_btn.add_widget(self.power_icon)
         self.power_btn.bind(pos=self._place_power_icon, size=self._place_power_icon)
-        self.power_btn.bind(on_release=lambda *_: self.toggle_menu())
+        self.power_btn.bind(on_release=lambda *_args: self.toggle_menu())
         self.layer.add_widget(self.power_btn)
         self.menu = PowerMenu(self._choose)
         self.menu.bind(size=self._place_menu)
@@ -643,7 +689,7 @@ class BlockScreen(Screen):
         self.bg.add_widget(self.layer)
         self.add_widget(self.bg)
 
-    def _place_power_icon(self, *_):
+    def _place_power_icon(self, *_args):
         pad = dp(12)
         self.power_icon.pos = (self.power_btn.x + pad, self.power_btn.y + pad)
         self.power_icon.size = (
@@ -651,7 +697,7 @@ class BlockScreen(Screen):
             self.power_btn.height - 2 * pad,
         )
 
-    def _place_menu(self, *_):
+    def _place_menu(self, *_args):
         self.menu.pos = (self.power_btn.x, self.power_btn.top + dp(8))
 
     @property
@@ -685,18 +731,17 @@ class BlockScreen(Screen):
         self.close_menu()
         self.app.run_system_action(action)
 
-    def on_pre_enter(self, *_):
+    def on_pre_enter(self, *_args):
         s = self.app.settings
-        self.subtitle.text = (
-            f"{s.laptop_name}\nAsk a parent for the unlock code from "
-            "the authenticator app."
-        )
+        self.subtitle.text = _(
+            "{laptop}\nAsk a parent for the unlock code from the authenticator app."
+        ).format(laptop=s.laptop_name)
         self.code_in.text = ""
         self.message.text = ""
         self.action_error.text = ""
         self.close_menu()
 
-    def on_enter(self, *_):
+    def on_enter(self, *_args):
         Clock.schedule_once(lambda _dt: setattr(self.code_in, "focus", True), 0.3)
 
     def _on_text(self, _w, text):
@@ -710,9 +755,9 @@ class BlockScreen(Screen):
         self.code_in.text = ""
         res = self.app.ctrl.submit_code(code)
         self.message.text = {
-            "format": "Please enter all 6 digits.",
-            "invalid": "Wrong code.",
-            "wait": "Wait a moment, then enter the code again.",
+            "format": _("Please enter all 6 digits."),
+            "invalid": _("Wrong code."),
+            "wait": _("Wait a moment, then enter the code again."),
         }.get(res.kind, "")
         self.app.after_code(res)
         self.code_in.focus = True
@@ -727,11 +772,15 @@ class BlockScreen(Screen):
         action = self.app.settings.block_action
         if Window.focus:
             self.focus_code()
-        if ctrl.timer_visible and action in BLOCK_ACTION_NOUNS:
+        if ctrl.timer_visible and action != "none":
             seconds = int(ctrl.grace_left + 0.999)
             self.timer.text = f"{seconds}"
-            unit = "second" if seconds == 1 else "seconds"
-            self.timer_action.text = f"{unit} until {BLOCK_ACTION_NOUNS[action]}"
+            noun = block_action_noun(action)
+            if seconds == 1:
+                text = _("second until {action}").format(action=noun)
+            else:
+                text = _("seconds until {action}").format(action=noun)
+            self.timer_action.text = text
             self.bg.set_color(theme.current.alarm_background)
         else:
             self.timer.text = ""
@@ -750,7 +799,7 @@ class StatusScreen(Screen):
         self.title = label("", 26, bold=True)
         self.remaining = label("", 48, bold=True, height=70)
         self.info = label("", 15, MUTED)
-        self.code_in = DigitInput(hint_text="Parent code (settings or more time)")
+        self.code_in = DigitInput(hint_text=_("Parent code (settings or more time)"))
         self.code_in.bind(text=self._on_text)
         self.message = label("", 15, DANGER)
         g.add_widget(self.title)
@@ -758,11 +807,13 @@ class StatusScreen(Screen):
         g.add_widget(self.info)
         g.add_widget(self.code_in)
         g.add_widget(self.message)
-        g.add_widget(row(button("Minimize", Window.minimize, color=MUTED, width=200)))
+        g.add_widget(
+            row(button(_("Minimize"), Window.minimize, color=MUTED, width=200))
+        )
         root.add_widget(scrolling(g))
         self.add_widget(root)
 
-    def on_pre_enter(self, *_):
+    def on_pre_enter(self, *_args):
         self.code_in.text = ""
         self.message.text = ""
 
@@ -774,30 +825,38 @@ class StatusScreen(Screen):
         res = self.app.ctrl.submit_code(self.code_in.text)
         self.code_in.text = ""
         self.message.text = {
-            "invalid": "Wrong code.",
-            "wait": "Wait a moment, then enter the code again.",
-            "unlock": "Time updated.",
+            "invalid": _("Wrong code."),
+            "wait": _("Wait a moment, then enter the code again."),
+            "unlock": _("Time updated."),
         }.get(res.kind, "")
         self.app.after_code(res)
 
     def update(self):
         ctrl, s = self.app.ctrl, self.app.settings
         if ctrl.state == PAUSED:
-            self.title.text = f"{s.laptop_name} - blocking is paused"
+            self.title.text = _("{laptop} - blocking is paused").format(
+                laptop=s.laptop_name
+            )
             if s.pause_until > 0:
                 left = s.pause_until - time.time()
-                self.remaining.text = f"Pause ends in {fmt_duration(left)}"
+                self.remaining.text = _("Pause ends in {duration}").format(
+                    duration=fmt_duration(left)
+                )
             else:
-                self.remaining.text = "Paused"
+                self.remaining.text = _("Paused")
         else:
-            self.title.text = f"{s.laptop_name} - time left"
+            self.title.text = _("{laptop} - time left").format(laptop=s.laptop_name)
             self.remaining.text = fmt_duration(ctrl.remaining)
         sess = ctrl.active_session
-        self.info.text = (
-            (f"Session: {sess.name} ({sess.minutes} min)" if sess else "")
-            + f"\nWhen the time is up: {BLOCK_ACTION_LABELS[s.block_action]} after "
-            f"{s.grace_seconds} s."
+        session = ""
+        if sess:
+            session = _("Session: {name} ({minutes} min)").format(
+                name=sess.name, minutes=sess.minutes
+            )
+        then = _("When the time is up: {action} after {seconds} s.").format(
+            action=block_action_label(s.block_action), seconds=s.grace_seconds
         )
+        self.info.text = f"{session}\n{then}"
 
 
 class SettingsScreen(Screen):
@@ -823,10 +882,10 @@ class SettingsScreen(Screen):
         # After the new layout is measured.
         Clock.schedule_once(lambda _dt: setattr(self.scroll, "scroll_y", value), 0.1)
 
-    def on_pre_enter(self, *_):
+    def on_pre_enter(self, *_args):
         self.build()
 
-    def on_leave(self, *_):
+    def on_leave(self, *_args):
         if self.recorder.recording:
             self.recorder.stop()
 
@@ -837,8 +896,8 @@ class SettingsScreen(Screen):
         g.clear_widgets()
         g.add_widget(
             row(
-                label("Settings", 28, bold=True),
-                button("Close settings", self.close, color=MUTED, width=180),
+                label(_("Settings"), 28, bold=True),
+                button(_("Close settings"), self.close, color=MUTED, width=180),
                 height=52,
             )
         )
@@ -847,8 +906,8 @@ class SettingsScreen(Screen):
         if undo:
             g.add_widget(
                 row(
-                    label(f"Undo {undo.label}?", 15),
-                    button("Undo", self._undo, color=ACCENT, width=140),
+                    label(_("Undo {change}?").format(change=undo.label), 15),
+                    button(_("Undo"), self._undo, color=ACCENT, width=140),
                     height=44,
                 )
             )
@@ -856,17 +915,21 @@ class SettingsScreen(Screen):
         if legacy_file():
             g.add_widget(
                 label(
-                    "The settings of an earlier version of the app were found. "
-                    "Restore them instead of the current ones?",
+                    _(
+                        "The settings of an earlier version of the app were found. "
+                        "Restore them instead of the current ones?"
+                    ),
                     15,
                     ACCENT,
                 )
             )
             g.add_widget(
                 row(
-                    button("Restore them", self._restore_legacy, color=OK, width=200),
                     button(
-                        "Keep the current ones",
+                        _("Restore them"), self._restore_legacy, color=OK, width=200
+                    ),
+                    button(
+                        _("Keep the current ones"),
                         self._keep_current,
                         color=MUTED,
                         width=260,
@@ -876,24 +939,29 @@ class SettingsScreen(Screen):
             )
 
         # --- general
-        g.add_widget(label("General", 20, ACCENT, bold=True))
-        g.add_widget(label("Laptop name (shown in the authenticator app)", 15))
+        g.add_widget(label(_("General"), 20, ACCENT, bold=True))
+        g.add_widget(label(_("Laptop name (shown in the authenticator app)"), 15))
         self.laptop_in = PatternInput(
             text=s.laptop_name, allowed=r"[A-Za-z0-9._@-]", max_len=LAPTOP_NAME_MAX
         )
         g.add_widget(self.laptop_in)
         lo, hi = LIMITS["unlock_minutes"]
         g.add_widget(
-            label(f"Default unlock time for new sessions, minutes ({lo}-{hi})", 15)
+            label(
+                _("Default unlock time for new sessions, minutes ({min}-{max})").format(
+                    min=lo, max=hi
+                ),
+                15,
+            )
         )
         self.default_min_in = DigitInput(text=str(s.default_unlock_minutes), max_len=4)
         g.add_widget(self.default_min_in)
 
-        g.add_widget(label("Colours", 15))
+        g.add_widget(label(_("Colours"), 15))
         colours = GridLayout(cols=3, spacing=dp(6), size_hint_y=None, height=dp(42))
         for appearance in theme.APPEARANCES:
             tb = toggle(
-                theme.APPEARANCE_LABELS[appearance],
+                theme.appearance_label(appearance),
                 "appearance",
                 "down" if s.appearance == appearance else "normal",
             )
@@ -901,25 +969,35 @@ class SettingsScreen(Screen):
             colours.add_widget(tb)
         g.add_widget(colours)
 
+        g.add_widget(label(_("Language"), 15))
+        languages = GridLayout(cols=3, spacing=dp(6), size_hint_y=None, height=dp(90))
+        # Language names stay in their own language, so anyone finds theirs.
+        names = {"system": _("Like the system"), **i18n.LANGUAGES}
+        for code, name in names.items():
+            tb = toggle(name, "language", "down" if s.language == code else "normal")
+            tb.bind(on_release=lambda _b, c=code: self.app.set_language(c))
+            languages.add_widget(tb)
+        g.add_widget(languages)
+
         # --- blocking
-        g.add_widget(label("When the time is up", 20, ACCENT, bold=True))
+        g.add_widget(label(_("When the time is up"), 20, ACCENT, bold=True))
         self.maximize_cb = checkbox(
             active=s.maximize_foreground, size_hint_x=None, width=dp(40)
         )
         g.add_widget(
             row(
                 self.maximize_cb,
-                label("Maximize the app and keep it in the foreground", 15),
+                label(_("Maximize the app and keep it in the foreground"), 15),
             )
         )
-        g.add_widget(label("Then, after the grace period:", 15))
+        g.add_widget(label(_("Then, after the grace period:"), 15))
         self.action_buttons = {}
         action_row = GridLayout(
             cols=3, spacing=dp(6), size_hint_y=None, height=dp(42 * 2 + 6)
         )
         for action in BLOCK_ACTIONS:
             tb = toggle(
-                BLOCK_ACTION_LABELS[action],
+                block_action_label(action),
                 "block_action",
                 "down" if s.block_action == action else "normal",
             )
@@ -928,14 +1006,21 @@ class SettingsScreen(Screen):
         g.add_widget(action_row)
         lo, hi = LIMITS["grace_seconds"]
         g.add_widget(
-            label(f"Seconds until then (time to enter a new code, {lo}-{hi})", 15)
+            label(
+                _("Seconds until then (time to enter a new code, {min}-{max})").format(
+                    min=lo, max=hi
+                ),
+                15,
+            )
         )
         self.grace_in = DigitInput(text=str(s.grace_seconds), max_len=3)
         g.add_widget(self.grace_in)
         g.add_widget(
             label(
-                "Show the countdown timer for the last X seconds "
-                "(at most the value above)",
+                _(
+                    "Show the countdown timer for the last X seconds "
+                    "(at most the value above)"
+                ),
                 15,
             )
         )
@@ -943,19 +1028,25 @@ class SettingsScreen(Screen):
         g.add_widget(self.timer_in)
 
         # --- pause
-        g.add_widget(label("Pause", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Pause"), 20, ACCENT, bold=True))
         self.pause_cb = checkbox(active=s.is_paused(), size_hint_x=None, width=dp(40))
         g.add_widget(
             row(
                 self.pause_cb,
                 label(
-                    "Pause blocking (the computer is never blocked while paused)", 15
+                    _("Pause blocking (the computer is never blocked while paused)"),
+                    15,
                 ),
             )
         )
         lo, hi = LIMITS["pause_minutes"]
         g.add_widget(
-            label(f"Pause for X minutes (0 = until switched off, max {hi})", 15)
+            label(
+                _("Pause for X minutes (0 = until switched off, max {max})").format(
+                    max=hi
+                ),
+                15,
+            )
         )
         left = 0
         if s.is_paused() and s.pause_until > 0:
@@ -965,23 +1056,26 @@ class SettingsScreen(Screen):
 
         self.error = label("", 15, DANGER)
         g.add_widget(self.error)
-        g.add_widget(row(button("Save settings", self._save, color=OK), height=48))
+        g.add_widget(row(button(_("Save settings"), self._save, color=OK), height=48))
 
         # --- sessions
-        g.add_widget(label("Sessions (authenticator codes)", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Sessions (authenticator codes)"), 20, ACCENT, bold=True))
         g.add_widget(
             label(
-                "Every session has its own unlock code. One settings code opens "
-                "the settings for all sessions. Changes here are saved immediately.",
+                _(
+                    "Every session has its own unlock code. One settings code opens "
+                    "the settings for all sessions. Changes here are saved "
+                    "immediately."
+                ),
                 14,
                 MUTED,
             )
         )
         g.add_widget(
             row(
-                label("Settings code (all sessions)", 16),
+                label(_("Settings code (all sessions)"), 16),
                 button(
-                    "Configure authenticator",
+                    _("Configure authenticator"),
                     self.app.show_settings_code,
                     color=MUTED,
                     width=230,
@@ -991,16 +1085,21 @@ class SettingsScreen(Screen):
         for sess in s.sessions:
             g.add_widget(
                 row(
-                    label(f"{sess.name} - {sess.minutes} min", 16),
+                    label(
+                        _("{name} - {minutes} min").format(
+                            name=sess.name, minutes=sess.minutes
+                        ),
+                        16,
+                    ),
                     button(
-                        "Configure authenticator",
+                        _("Configure authenticator"),
                         lambda x=sess: self.app.show_session_codes(x),
                         color=MUTED,
                         width=230,
                     ),
-                    button("Unlock now", lambda x=sess: self._start(x), width=130),
+                    button(_("Unlock now"), lambda x=sess: self._start(x), width=130),
                     button(
-                        "Remove",
+                        _("Remove"),
                         lambda x=sess: self._remove_session(x),
                         color=DANGER,
                         width=110,
@@ -1008,18 +1107,22 @@ class SettingsScreen(Screen):
                 )
             )
         g.add_widget(
-            row(button("Register a new session", self.app.show_register_add, width=280))
+            row(
+                button(
+                    _("Register a new session"), self.app.show_register_add, width=280
+                )
+            )
         )
 
         # --- voice messages
-        g.add_widget(label("Voice messages", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Voice messages"), 20, ACCENT, bold=True))
         for msg in s.voice_messages:
             g.add_widget(
                 row(
                     label(msg.describe(), 16),
-                    button("Play", lambda m=msg: audio.play(m.path), width=90),
+                    button(_("Play"), lambda m=msg: audio.play(m.path), width=90),
                     button(
-                        "Remove",
+                        _("Remove"),
                         lambda m=msg: self._remove_voice(m),
                         color=DANGER,
                         width=110,
@@ -1036,22 +1139,24 @@ class SettingsScreen(Screen):
             row(
                 self.voice_on_start_cb,
                 label(
-                    'Also play the messages for "When the lock becomes active" '
-                    "when the app starts, for example after a restart",
+                    _(
+                        'Also play the messages for "When the lock becomes active" '
+                        "when the app starts, for example after a restart"
+                    ),
                     15,
                 ),
             )
         )
         available, reason = audio.recording_available()
-        g.add_widget(label("Add a message:", 15))
+        g.add_widget(label(_("Add a message:"), 15))
         before = self.voice_trigger == "before"
         self.trig_before = toggle(
-            "X minutes before the lock",
+            _("X minutes before the lock"),
             "voice_trigger",
             "down" if before else "normal",
         )
         self.trig_block = toggle(
-            "When the lock becomes active",
+            _("When the lock becomes active"),
             "voice_trigger",
             "normal" if before else "down",
         )
@@ -1059,12 +1164,16 @@ class SettingsScreen(Screen):
         g.add_widget(row(self.trig_before, self.trig_block, height=44, spacing=6))
         lo, hi = LIMITS["voice_minutes_before"]
         self.voice_min_in = DigitInput(
-            text=self.voice_minutes, max_len=4, hint_text=f"Minutes before ({lo}-{hi})"
+            text=self.voice_minutes,
+            max_len=4,
+            hint_text=_("Minutes before ({min}-{max})").format(min=lo, max=hi),
         )
         self.voice_min_in.bind(
             text=lambda _w, text: setattr(self, "voice_minutes", text)
         )
-        self.record_btn = button("Record", self._toggle_record, color=DANGER, width=160)
+        self.record_btn = button(
+            _("Record"), self._toggle_record, color=DANGER, width=160
+        )
         self.record_btn.disabled = not available
         g.add_widget(row(self.voice_min_in, self.record_btn))
         self.voice_status = label(
@@ -1073,25 +1182,29 @@ class SettingsScreen(Screen):
         g.add_widget(self.voice_status)
 
         # --- other computers
-        g.add_widget(label("Other computers", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Other computers"), 20, ACCENT, bold=True))
         g.add_widget(
             label(
-                "Use the same sessions, codes and options on another computer: "
-                "export the settings, copy the file to the other computer (for "
-                "example with a USB stick) and import it there. The file is "
-                "encrypted with a password. The laptop name and the pause stay "
-                "separate on each computer. Export again after changes.",
+                _(
+                    "Use the same sessions, codes and options on another computer: "
+                    "export the settings, copy the file to the other computer (for "
+                    "example with a USB stick) and import it there. The file is "
+                    "encrypted with a password. The laptop name and the pause stay "
+                    "separate on each computer. Export again after changes."
+                ),
                 14,
                 MUTED,
             )
         )
         self.export_pw = password_input(
-            f"Password (at least {transfer.PASSWORD_MIN} characters)"
+            _("Password (at least {count} characters)").format(
+                count=transfer.PASSWORD_MIN
+            )
         )
-        self.export_pw2 = password_input("Repeat the password")
+        self.export_pw2 = password_input(_("Repeat the password"))
         g.add_widget(row(self.export_pw, self.export_pw2))
         self.export_btn = button(
-            "Export to the Downloads folder", self._export, width=320
+            _("Export to the Downloads folder"), self._export, width=320
         )
         g.add_widget(row(self.export_btn))
         self.export_status = label("", 14, MUTED)
@@ -1100,26 +1213,32 @@ class SettingsScreen(Screen):
         self.export_pw.bind(text=self._check_export_password)
         self.export_pw2.bind(text=self._check_export_password)
         self._check_export_password()
-        g.add_widget(label("Import settings from another computer:", 15))
+        g.add_widget(label(_("Import settings from another computer:"), 15))
         self.import_form = ImportForm(self._imported)
         self.import_form.add_to(g)
 
         # --- updates
-        g.add_widget(label("Updates", 20, ACCENT, bold=True))
-        g.add_widget(label(f"Version {__version__}", 15))
+        g.add_widget(label(_("Updates"), 20, ACCENT, bold=True))
+        g.add_widget(label(_("Version {version}").format(version=__version__), 15))
         if updates.available():
             g.add_widget(
                 label(
-                    "The app installs updates when it starts. You can also check now.",
+                    _(
+                        "The app installs updates when it starts. "
+                        "You can also check now."
+                    ),
                     14,
                     MUTED,
                 )
             )
             self.update_btn = button(
-                "Check for updates", self._check_updates, width=240
+                _("Check for updates"), self._check_updates, width=240
             )
             self.restart_btn = button(
-                "Restart with the new version", self.app.restart, color=OK, width=300
+                _("Restart with the new version"),
+                self.app.restart,
+                color=OK,
+                width=300,
             )
             self.auto_update_cb = checkbox(
                 active=s.auto_update, size_hint_x=None, width=dp(40)
@@ -1131,8 +1250,10 @@ class SettingsScreen(Screen):
                 row(
                     self.auto_update_cb,
                     label(
-                        "Install new versions automatically (looks every hour, "
-                        "not over mobile data)",
+                        _(
+                            "Install new versions automatically (looks every "
+                            "hour, not over mobile data)"
+                        ),
                         15,
                     ),
                 )
@@ -1143,41 +1264,50 @@ class SettingsScreen(Screen):
             self.show_update_state()
         else:
             g.add_widget(
-                label(f"New versions are on the website: {WEBSITE}", 14, MUTED)
+                label(
+                    _("New versions are on the website: {url}").format(url=WEBSITE),
+                    14,
+                    MUTED,
+                )
             )
 
-        g.add_widget(label("Application", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Application"), 20, ACCENT, bold=True))
         g.add_widget(
             row(
-                button("Block now", self._block_now, color=DANGER, width=200),
+                button(_("Block now"), self._block_now, color=DANGER, width=200),
                 button(
-                    "Quit app (until next login)", self.app.stop, color=MUTED, width=300
+                    _("Quit app (until next login)"),
+                    self.app.stop,
+                    color=MUTED,
+                    width=300,
                 ),
             )
         )
 
-        g.add_widget(label("Report a problem", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Report a problem"), 20, ACCENT, bold=True))
         g.add_widget(
             label(
-                "Save the debug report, then attach it to a new issue on GitHub. "
-                "It contains the log and what the app knows about this computer, "
-                "but no authenticator keys.",
+                _(
+                    "Save the debug report, then attach it to a new issue on GitHub. "
+                    "It contains the log and what the app knows about this computer, "
+                    "but no authenticator keys."
+                ),
                 14,
                 MUTED,
             )
         )
         g.add_widget(
             row(
-                button("Save debug report", self._save_report, width=220),
+                button(_("Save debug report"), self._save_report, width=220),
                 button(
-                    "Report a problem",
-                    lambda *_: open_url(ISSUES),
+                    _("Report a problem"),
+                    lambda *_args: open_url(ISSUES),
                     color=MUTED,
                     width=200,
                 ),
                 button(
-                    "Visit website",
-                    lambda *_: open_url(WEBSITE),
+                    _("Visit website"),
+                    lambda *_args: open_url(WEBSITE),
                     color=MUTED,
                     width=180,
                 ),
@@ -1187,7 +1317,7 @@ class SettingsScreen(Screen):
         g.add_widget(self.report_status)
 
         # Reset: a second click confirms.
-        g.add_widget(label("Reset", 20, ACCENT, bold=True))
+        g.add_widget(label(_("Reset"), 20, ACCENT, bold=True))
         self.reset_box = BoxLayout(
             orientation="vertical", spacing=dp(8), size_hint_y=None
         )
@@ -1196,17 +1326,19 @@ class SettingsScreen(Screen):
         self._show_reset_button()
 
     # ------------------------------------------------------------ report
-    def _save_report(self, *_):
+    def _save_report(self, *_args):
         try:
             path = diagnostics.save_report(
                 transfer.downloads_dir(), self.app.settings, load_state()
             )
         except OSError as exc:
             log.warning("Could not save the debug report: %s", exc)
-            self.report_status.text = f"Could not save the report: {exc}"
+            self.report_status.text = _("Could not save the report: {problem}").format(
+                problem=exc
+            )
             return
         log.info("Debug report saved: %s", path)
-        self.report_status.text = f"Saved: {path}"
+        self.report_status.text = _("Saved: {path}").format(path=path)
 
     # ------------------------------------------------------------ reset
     def _show_reset_button(self):
@@ -1214,14 +1346,16 @@ class SettingsScreen(Screen):
         box.clear_widgets()
         box.add_widget(
             label(
-                "Delete all settings of the app on this computer and start "
-                "again with the first setup.",
+                _(
+                    "Delete all settings of the app on this computer and start "
+                    "again with the first setup."
+                ),
                 14,
                 MUTED,
             )
         )
         box.add_widget(
-            row(button("Reset app...", self._ask_reset, color=DANGER, width=200))
+            row(button(_("Reset app..."), self._ask_reset, color=DANGER, width=200))
         )
 
     def _ask_reset(self):
@@ -1229,17 +1363,19 @@ class SettingsScreen(Screen):
         box.clear_widgets()
         box.add_widget(
             label(
-                "Really reset? This deletes all sessions, the settings code, the "
-                "voice messages and the remaining time. The authenticator "
-                "entries on the phone stop working. This can't be undone.",
+                _(
+                    "Really reset? This deletes all sessions, the settings code, the "
+                    "voice messages and the remaining time. The authenticator "
+                    "entries on the phone stop working. This can't be undone."
+                ),
                 16,
                 DANGER,
             )
         )
         box.add_widget(
             row(
-                button("Cancel", self._show_reset_button, color=MUTED, width=160),
-                button("Reset now", self.app.reset, color=DANGER, width=200),
+                button(_("Cancel"), self._show_reset_button, color=MUTED, width=160),
+                button(_("Reset now"), self.app.reset, color=DANGER, width=200),
             )
         )
 
@@ -1260,7 +1396,7 @@ class SettingsScreen(Screen):
         except ValidationError as exc:
             self.undo_status.color, self.undo_status.text = text_color(DANGER), str(exc)
             return
-        self.app.undo.push("restoring the earlier settings", s)
+        self.app.undo.push(_("restoring the earlier settings"), s)
         for field in Settings.model_fields:
             setattr(s, field, getattr(old, field))
         save_settings(s)
@@ -1269,7 +1405,7 @@ class SettingsScreen(Screen):
         self.build()
         self.undo_status.color, self.undo_status.text = (
             text_color(OK),
-            "Earlier settings restored.",
+            _("Earlier settings restored."),
         )
 
     def _keep_current(self):
@@ -1298,12 +1434,12 @@ class SettingsScreen(Screen):
             app.show_state()
             return
         self.build()
-        self.undo_status.text = f"Undone: {what}."
+        self.undo_status.text = _("Undone: {change}.").format(change=what)
 
     def _save(self):
         s = self.app.settings
         try:
-            pause_min = check(PauseMinutes, self.pause_min_in.text, "Pause minutes")
+            pause_min = check(PauseMinutes, self.pause_min_in.text, _("Pause minutes"))
             paused = bool(self.pause_cb.active)
             form = {
                 "laptop_name": self.laptop_in.text,
@@ -1326,7 +1462,7 @@ class SettingsScreen(Screen):
             self.error.text = str(exc)
             return
         if any(getattr(new, key) != getattr(s, key) for key in form):
-            self.app.undo.push("the changed options", s)
+            self.app.undo.push(_("the changed options"), s)
         # Copy the validated values into the live object (sessions stay shared).
         for key in form:
             setattr(s, key, getattr(new, key))
@@ -1334,7 +1470,7 @@ class SettingsScreen(Screen):
         self.app.ctrl.settings_saved()
         self.build()
         self.error.color = text_color(OK)
-        self.error.text = "Saved."
+        self.error.text = _("Saved.")
 
     def _check_updates(self):
         self.app.check_for_updates()
@@ -1348,17 +1484,17 @@ class SettingsScreen(Screen):
         result = app.update_result
         self.restart_btn.disabled = not (result and result.updated)
         if app.updating:
-            self.update_status.text = "Checking for updates..."
+            self.update_status.text = _("Checking for updates...")
         elif result:
             self.update_status.text = result.message
 
-    def _check_export_password(self, *_):
+    def _check_export_password(self, *_args):
         problem = transfer.password_problem(self.export_pw.text, self.export_pw2.text)
         self.export_btn.disabled = problem is not None
         st = self.export_status
         if problem and not self.export_pw.text and not self.export_pw2.text:
-            problem = "Enter a password twice to export."
-        st.color, st.text = text_color(MUTED), problem or "Ready to export."
+            problem = _("Enter a password twice to export.")
+        st.color, st.text = text_color(MUTED), problem or _("Ready to export.")
         return problem
 
     def _export(self):
@@ -1375,16 +1511,17 @@ class SettingsScreen(Screen):
         except OSError as exc:
             st.color, st.text = (
                 text_color(DANGER),
-                f"Cannot write the file: {exc.strerror}.",
+                _("Cannot write the file: {problem}.").format(problem=exc.strerror),
             )
             return
         self.export_pw.text = self.export_pw2.text = ""  # updates the hint...
-        st.color, st.text = text_color(OK), f"Saved: {path}"  # ...so this comes after
+        saved = _("Saved: {path}").format(path=path)
+        st.color, st.text = text_color(OK), saved  # ...so this comes after
         self.import_form.refresh()
 
     def _imported(self, imported: transfer.Imported):
         s = self.app.settings
-        self.app.undo.push("the import of the settings", s)
+        self.app.undo.push(_("the import of the settings"), s)
         try:
             transfer.apply_import(s, imported)
             save_settings(s)
@@ -1396,9 +1533,18 @@ class SettingsScreen(Screen):
         self.build()
         n = len(s.sessions)
         self.import_form.status.color = text_color(OK)
-        self.import_form.status.text = (
-            f"Imported: {n} session{'s' * (n != 1)}, the settings code and "
-            f"{len(s.voice_messages)} voice message(s)."
+        if n == 1:
+            text = _(
+                "Imported: {sessions} session, the settings code and "
+                "{voices} voice message(s)."
+            )
+        else:
+            text = _(
+                "Imported: {sessions} sessions, the settings code and "
+                "{voices} voice message(s)."
+            )
+        self.import_form.status.text = text.format(
+            sessions=n, voices=len(s.voice_messages)
         )
 
     def _start(self, sess: Session):
@@ -1409,16 +1555,19 @@ class SettingsScreen(Screen):
         s = self.app.settings
         if len(s.sessions) <= 1:
             self.error.color = text_color(DANGER)
-            self.error.text = "At least one session is required."
+            self.error.text = _("At least one session is required.")
             return
-        self.app.undo.push(f"removing the session '{sess.name}'", s)
+        self.app.undo.push(_("removing the session '{name}'").format(name=sess.name), s)
         s.sessions.remove(sess)
         save_settings(s)
         self.build()
 
     def _remove_voice(self, msg: VoiceMessage):
         s = self.app.settings
-        self.app.undo.push(f"removing the voice message '{msg.describe()}'", s)
+        self.app.undo.push(
+            _("removing the voice message '{message}'").format(message=msg.describe()),
+            s,
+        )
         s.voice_messages.remove(msg)
         save_settings(s)  # the recording is deleted when the settings close
         self.build()
@@ -1435,7 +1584,7 @@ class SettingsScreen(Screen):
             trigger = "before" if self.trig_before.state == "down" else "on_block"
             if trigger == "before":
                 try:
-                    check(VoiceMinutes, self.voice_min_in.text, "Minutes before")
+                    check(VoiceMinutes, self.voice_min_in.text, _("Minutes before"))
                 except ValidationError as exc:
                     self.voice_status.color, self.voice_status.text = (
                         text_color(DANGER),
@@ -1446,24 +1595,26 @@ class SettingsScreen(Screen):
                 self.recorder.start()
             except Exception as exc:  # noqa: BLE001
                 self.voice_status.color = text_color(DANGER)
-                self.voice_status.text = f"Cannot record: {exc}"
+                self.voice_status.text = _("Cannot record: {problem}").format(
+                    problem=exc
+                )
                 return
-            self.record_btn.text = "Stop"
+            self.record_btn.text = _("Stop")
             self._rec_event = Clock.schedule_interval(self._rec_tick, 0.25)
             return
         self._rec_event and self._rec_event.cancel()
         name = self.recorder.stop()
-        self.record_btn.text = "Record"
+        self.record_btn.text = _("Record")
         if not name:
             self.voice_status.color, self.voice_status.text = (
                 DANGER,
-                "Recording too short.",
+                _("Recording too short."),
             )
             return
         trigger = "before" if self.trig_before.state == "down" else "on_block"
         try:
             minutes = check(
-                VoiceMinutes, self.voice_min_in.text or "5", "Minutes before"
+                VoiceMinutes, self.voice_min_in.text or "5", _("Minutes before")
             )
             msg = VoiceMessage(trigger=trigger, file=name, minutes_before=minutes)
         except ValueError as exc:  # also pydantic's ValidationError
@@ -1473,7 +1624,7 @@ class SettingsScreen(Screen):
                 str(exc),
             )
             return
-        self.app.undo.push("the new voice message", self.app.settings)
+        self.app.undo.push(_("the new voice message"), self.app.settings)
         self.app.settings.voice_messages.append(msg)
         save_settings(self.app.settings)
         self.build()
@@ -1481,8 +1632,8 @@ class SettingsScreen(Screen):
     def _rec_tick(self, _dt):
         secs = self.recorder.seconds
         self.voice_status.color = text_color(DANGER)
-        self.voice_status.text = (
-            f"Recording... {secs:.0f} s (max {audio.MAX_SECONDS} s)"
+        self.voice_status.text = _("Recording... {seconds} s (max {max} s)").format(
+            seconds=f"{secs:.0f}", max=audio.MAX_SECONDS
         )
         if secs >= audio.MAX_SECONDS:
             self._toggle_record()
@@ -1520,6 +1671,7 @@ class TimeKeeperApp(App):
     # ---- kivy ----------------------------------------------------------
     def build(self):
         Window.size = WINDOW_SIZE
+        i18n.use(self.settings.language)
         theme.use(self.settings.appearance)
         Window.clearcolor = theme.current.background
         Window.bind(on_request_close=self._on_request_close)
@@ -1567,7 +1719,7 @@ class TimeKeeperApp(App):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _automatic_update(self, *_):
+    def _automatic_update(self, *_args):
         if self.settings.auto_update:
             self.check_for_updates(automatic=True)
 
@@ -1628,6 +1780,15 @@ class TimeKeeperApp(App):
         save_settings(self.settings)
         self.apply_theme()
 
+    def set_language(self, language: str):
+        """Saved at once; the screens are made again in the new language."""
+        if language == self.settings.language:
+            return
+        self.settings.language = language
+        save_settings(self.settings)
+        i18n.use(language)
+        self.apply_theme()
+
     def apply_theme(self):
         """Use the colours of the setting: the screens are made again."""
         theme.use(self.settings.appearance)
@@ -1673,7 +1834,7 @@ class TimeKeeperApp(App):
         if updates.restart_latest():
             self.stop()
 
-    def open_settings(self, *_):  # disable Kivy's F1 settings panel
+    def open_settings(self, *_args):  # disable Kivy's F1 settings panel
         return False
 
     def _on_request_close(self, *_args, **_kw):
@@ -1713,7 +1874,7 @@ class TimeKeeperApp(App):
             self.sm.current = "status"
         self._apply_window(force=True)
 
-    def _on_minimize(self, *_):
+    def _on_minimize(self, *_args):
         # Minimizing the opened window puts it back into the tray.
         if self.tray is not None and self._mode() == "normal" and self._shown:
             self._shown = False
@@ -1751,15 +1912,17 @@ class TimeKeeperApp(App):
 
     @mainthread
     def _action_failed(self, action, retry: bool, reason: str = ""):
-        noun = BLOCK_ACTION_NOUNS.get(action, action)
+        noun = block_action_noun(action)
         why = f"\n{reason}" if reason else ""
         if not retry or self.ctrl.state != BLOCKING:
-            self.block.action_error.text = f"The {noun} did not work.{why}"
+            failed = _("The {action} did not work.").format(action=noun)
+            self.block.action_error.text = f"{failed}{why}"
             return
         log.warning("%s failed; trying again in %s s", action, ACTION_RETRY_SECONDS)
-        self.block.action_error.text = (
-            f"The {noun} did not work. Trying again in {ACTION_RETRY_SECONDS} s.{why}"
+        failed = _("The {action} did not work. Trying again in {seconds} s.").format(
+            action=noun, seconds=ACTION_RETRY_SECONDS
         )
+        self.block.action_error.text = f"{failed}{why}"
         Clock.schedule_once(
             lambda _dt: self._retry_action(action), ACTION_RETRY_SECONDS
         )
@@ -1796,7 +1959,7 @@ class TimeKeeperApp(App):
             self._action_failed(
                 "suspend",
                 self._standby_retry,
-                "The system accepted the standby, but the computer stayed on.",
+                _("The system accepted the standby, but the computer stayed on."),
             )
 
     def _retry_action(self, action):
