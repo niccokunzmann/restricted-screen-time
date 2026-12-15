@@ -778,7 +778,7 @@ class SettingsScreen(Screen):
         g.add_widget(
             row(
                 label("Settings", 28, bold=True),
-                button("Close settings", self._close, color=MUTED, width=180),
+                button("Close settings", self.close, color=MUTED, width=180),
                 height=52,
             )
         )
@@ -1040,7 +1040,7 @@ class SettingsScreen(Screen):
         )
 
     # ------------------------------------------------------------ actions
-    def _close(self):
+    def close(self):
         if self.recorder.recording:
             self._toggle_record()
         self._forget_undo()
@@ -1193,7 +1193,7 @@ class SettingsScreen(Screen):
 
     def _start(self, sess: Session):
         self.app.ctrl.unlock(sess)
-        self._close()
+        self.close()
 
     def _remove_session(self, sess: Session):
         s = self.app.settings
@@ -1215,7 +1215,7 @@ class SettingsScreen(Screen):
 
     def _block_now(self):
         self.app.ctrl.block_now()
-        self._close()
+        self.close()
 
     def _toggle_record(self):
         if not self.recorder.recording:
@@ -1352,7 +1352,11 @@ class TimeKeeperApp(App):
 
     def _on_request_close(self, *_args, **_kw):
         # The window cannot be closed; quitting is only possible from the settings.
-        if self.ctrl.state in (UNLOCKED, PAUSED) and not self.ctrl.settings_open:
+        if self.ctrl.settings_open:
+            # Leave the settings like "Close settings" does (unsaved changes are
+            # dropped), so a minimized window never hides open settings.
+            self.settings_screen.close()
+        if self.ctrl.state in (UNLOCKED, PAUSED):
             Window.minimize()
         return True
 

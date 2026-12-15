@@ -91,7 +91,9 @@ stored config is validated again on load.
 Other protections: a code that was used once is rejected (replay
 protection). A code works up to 3 minutes after the phone shows the next one.
 After each wrong code, the next try has to wait half a second. The window can't be closed or
-quit with Escape. Time spent in standby doesn't count. After a crash
+quit with Escape. Closing the window
+in the settings closes them (unsaved changes are dropped) and minimizes the
+window, or shows the block screen again if the time is up. Time spent in standby doesn't count. After a crash
 or a quick reboot (within 10 min) the remaining time is restored. Otherwise the
 app starts blocked.
 
