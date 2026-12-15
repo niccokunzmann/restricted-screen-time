@@ -7,6 +7,18 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.21](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.21) (2026-12-15)
+
+### Bug fixes
+
+- The app starts at login only on an account where it is set up. Someone who opens it by accident can close the window, and it does not start again at the next login.
+- Updates also work when the Flatpak is installed system-wide, or when the Flatpak portal refuses the update: then the app runs `flatpak update` on the computer itself.
+
+### Internal changes
+
+- The debug report shows the AppArmor profile the app runs under.
+
+
 ## [0.1.20](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.20) (2026-12-15)
 
 ### Documentation

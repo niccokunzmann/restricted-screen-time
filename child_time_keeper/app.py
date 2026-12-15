@@ -1439,6 +1439,7 @@ class TimeKeeperApp(App):
         self._standby_due: float | None = None
         self._standby_retry = False
         self._focus_asked = 0.0
+        self._autostart_configured: bool | None = None
         self.updating = False
         self.update_result: updates.Result | None = None
         self._update_failures = 0
@@ -1461,7 +1462,7 @@ class TimeKeeperApp(App):
         return self.sm
 
     def on_start(self):
-        autostart.ensure_autostart()
+        self._sync_autostart()
         self.ctrl.start(load_state())
         self.show_state()
         Clock.schedule_interval(self._tick, 0.25)
@@ -1554,7 +1555,14 @@ class TimeKeeperApp(App):
         return False
 
     def _on_request_close(self, *_args, **_kw):
-        # The window cannot be closed; quitting is only possible from the settings.
+        # Not set up on this account (perhaps opened by accident): nothing to
+        # protect, so closing the window quits (and it does not autostart).
+        if self.ctrl.state == SETUP and not self.settings.registered:
+            log.info("Closed before the setup: quitting")
+            self.stop()
+            return True
+        # Otherwise the window cannot be closed; quitting is only possible from
+        # the settings.
         if self.ctrl.settings_open:
             # Leave the settings like "Close settings" does (unsaved changes are
             # dropped), so a minimized window never hides open settings.
@@ -1742,8 +1750,15 @@ class TimeKeeperApp(App):
         if focused and self.sm.current == "block":
             self.block.focus_code()
 
+    def _sync_autostart(self):
+        configured = self.settings.registered
+        if configured != self._autostart_configured:
+            self._autostart_configured = configured
+            autostart.set_autostart(configured)
+
     def _tick(self, dt):
         self._check_standby()
+        self._sync_autostart()
         self.ctrl.tick(dt)
         if self.restart_pending and self.safe_to_restart():
             self.restart_pending = False

@@ -51,6 +51,16 @@ def _try(func) -> str:
         return f"ERROR {type(exc).__name__}: {exc}"
 
 
+def _apparmor_label() -> str:
+    """The AppArmor profile the app runs under (D-Bus checks it)."""
+    for path in ("/proc/self/attr/apparmor/current", "/proc/self/attr/current"):
+        try:
+            return Path(path).read_text(encoding="utf-8").strip("\0\n ") or "none"
+        except OSError:
+            continue
+    return "unknown"
+
+
 def _flatpak_info() -> list[str]:
     info = Path("/.flatpak-info")
     if not info.exists():
@@ -156,6 +166,7 @@ def report(settings=None, state: dict | None = None) -> str:
                 f"settings folder: {config_dir()}",
                 f"dry run (no real actions): {system_actions.dry_run()}",
                 f"standby can be noticed: {SleepWatch().supported}",
+                f"AppArmor label: {_apparmor_label()}",
                 f"uptime: {time.monotonic():.0f} s",
             ],
         ),

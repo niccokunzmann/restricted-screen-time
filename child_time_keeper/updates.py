@@ -1,23 +1,28 @@
-"""Updates of the Flatpak, through the Flatpak portal.
+"""Updates of the Flatpak.
 
-The app asks the portal to install an update of itself
-(org.freedesktop.portal.Flatpak.UpdateMonitor.Update). That needs no extra
-permission. The portal refuses an update that needs more permissions than the
-installed version: that one has to be installed with a software center or
-``flatpak update``. The new version runs after a restart; ``restart_latest``
-starts it through the portal and the old process then quits.
+The app asks the Flatpak portal to install an update of itself
+(org.freedesktop.portal.Flatpak.UpdateMonitor.Update). The portal refuses an
+update that needs more permissions than the installed version, and fails for
+some system-wide installations; then the app runs ``flatpak update`` on the
+computer itself (flatpak-spawn --host). The new version runs after a restart;
+``restart_latest`` starts it (portal, else ``flatpak run`` on the computer)
+and the old process then quits.
 
 Other ways to install (Windows, macOS, ``make install``) have no updates here.
 """
 
 from __future__ import annotations
 
+import configparser
 import logging
 import os
+import subprocess
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from .autostart import in_flatpak
+from .config import APP_ID
 
 log = logging.getLogger(__name__)
 
@@ -112,9 +117,81 @@ def _call(conn, path, interface, method, signature, body):
 
 
 def update(timeout: float = 900) -> Result:
-    """Install an update of this app if there is one. Blocks: run in a thread."""
+    """Install an update of this app if there is one. Blocks: run in a thread.
+
+    First through the Flatpak portal; if that fails (for example for a
+    system-wide installation, or when the computer's AppArmor rules refuse
+    the portal), with ``flatpak update`` on the computer itself.
+    """
     if not available():
         return Result(False, "Updates are only available in the Flatpak version.")
+    result = _portal_update(timeout)
+    if result.failed:
+        log.info("%s Trying flatpak update on the computer itself.", result.message)
+        host = _host_update(timeout)
+        if host is not None:
+            return host
+    return result
+
+
+# ---------------------------------------------------------------- host
+#
+# flatpak-spawn --host runs a command outside the sandbox (permission
+# --talk-name=org.freedesktop.Flatpak). Updating an app is allowed for the
+# active user also in a system-wide installation (polkit: app-update).
+
+
+def flatpak_info() -> dict[str, str]:
+    """The [Instance] values of /.flatpak-info (app-path, app-commit, ...)."""
+    info = Path("/.flatpak-info")
+    if not info.exists():
+        return {}
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read_string(info.read_text(encoding="utf-8", errors="replace"))
+    return dict(parser["Instance"]) if parser.has_section("Instance") else {}
+
+
+def installation() -> str:
+    """--system or --user: where the running app is installed."""
+    path = flatpak_info().get("app-path", "")
+    return "--user" if "/.local/share/flatpak/" in path else "--system"
+
+
+def _host(args: list[str], timeout: float) -> subprocess.CompletedProcess:
+    # Fixed command lines of this module.
+    return subprocess.run(  # noqa: S603
+        ["flatpak-spawn", "--host", *args],  # noqa: S607
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def _host_update(timeout: float) -> Result | None:
+    where = installation()
+    try:
+        done = _host(
+            ["flatpak", "update", "--noninteractive", "-y", where, APP_ID], timeout
+        )
+        if done.returncode:
+            reason = (done.stderr or done.stdout).strip().splitlines()
+            reason = reason[-1] if reason else f"exit code {done.returncode}"
+            log.warning("flatpak update %s failed: %s", where, reason)
+            return Result(False, f"The update failed: {reason}", failed=True)
+        commit = _host(["flatpak", "info", where, "--show-commit", APP_ID], 60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("flatpak update on the computer failed: %s", exc)
+        return None
+    newest = commit.stdout.strip()
+    running = flatpak_info().get("app-commit", "")
+    log.info("flatpak update %s: running %s, installed %s", where, running, newest)
+    if newest and running and newest != running:
+        return Result(True, "The new version is installed.")
+    return Result(False, "This is the newest version.")
+
+
+def _portal_update(timeout: float) -> Result:
     try:
         from jeepney import MatchRule, message_bus
         from jeepney.io.blocking import Proxy, open_dbus_connection
@@ -191,9 +268,28 @@ def restart_latest() -> bool:
                 ),
             )
     except Exception:
-        log.exception("Restart failed")
-        return False
+        log.exception("Restart through the portal failed")
+        return _host_restart()
     finally:
         os.close(null_in)
         os.close(null_out)
+    return True
+
+
+def _host_restart() -> bool:
+    """Start the newest version with flatpak run on the computer itself. It
+    keeps running when this version quits (no --watch-bus)."""
+    env = [f"--env={k}={v}" for k, v in _restart_env().items()]
+    try:
+        # Fixed command line of this module.
+        subprocess.Popen(  # noqa: S603
+            ["flatpak-spawn", "--host", *env, "flatpak", "run", APP_ID],  # noqa: S607
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        log.exception("Restart with flatpak run failed")
+        return False
     return True
