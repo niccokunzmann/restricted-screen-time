@@ -9,6 +9,12 @@ a 6-digit code from an authenticator app (Google Authenticator, Microsoft
 Authenticator, Aegis, FreeOTP, 2FAS, ...). A second, different code opens the
 settings.
 
+The parent doesn't need to be there: the code can be said out loud, told over
+the phone, sent by messenger, or passed on by another adult who is with the
+child. Computers that share the same settings (see
+[Several computers](#several-computers)) are all unlocked by the same code,
+at the same time and for the same time span.
+
 Written in Python with [Kivy](https://kivy.org), which can also target
 Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 

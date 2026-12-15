@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.30](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.30) (2026-12-15)
+
+### Documentation
+
+- Features: the code can be passed on by voice, over the phone, by messenger or by another adult who is there; with shared settings, one code unlocks several computers at the same time for the same time span.
+
+
 ## [0.1.29](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.29) (2026-12-15)
 
 ### Documentation
