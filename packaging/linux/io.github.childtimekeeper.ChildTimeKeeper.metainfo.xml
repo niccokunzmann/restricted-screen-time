@@ -4,7 +4,7 @@
   <name>Child Time Keeper</name>
   <summary>Blocks the computer when the screen time is over</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>AGPL-3.0-or-later</project_license>
   <description>
     <p>
       Child Time Keeper starts at login and blocks the computer when the allowed

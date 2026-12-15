@@ -342,3 +342,8 @@ with `--delete-data` (see the rescue page).
 * The phone's clock must not be more than about 30 s ahead of the laptop's
   (codes are accepted for 3 minutes after they changed, 30 s before).
 * The UI is English only for now.
+
+## License
+
+Child Time Keeper is free software under the
+[GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`).
