@@ -23,7 +23,7 @@
       <img src="{{ "icon.svg" | relURL }}" width="40" height="40" alt=""> {{ site.Title }}
     </a>
     <nav>
-      {{ range site.RegularPages.ByWeight }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
+      {{ range where site.RegularPages.ByWeight "Params.nav" "ne" false }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
       <a href="{{ site.Params.source }}">Source</a>
     </nav>
   </header>

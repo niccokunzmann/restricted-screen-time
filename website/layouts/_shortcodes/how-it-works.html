@@ -1,0 +1,104 @@
+{{- /* A small presentation: parent's phone -> code -> child -> computer
+unlocked -> locked again. data-step (1-6) says which slide is shown: the CSS
+(.hiw in assets/style.css) shows the parts of the picture for it, and
+assets/site.js moves on every few seconds and adds Back / Next. Without
+JavaScript, slide 3 and all six steps are shown. */ -}}
+<figure class="hiw" id="hiw" data-step="3">
+<svg class="hiw-svg" viewBox="0 0 800 370" role="img" aria-labelledby="hiw-title hiw-desc"
+     font-family="system-ui, sans-serif">
+  <title id="hiw-title">How Child Time Keeper works</title>
+  <desc id="hiw-desc">A parent opens the authenticator app on the phone and reveals the
+    unlock code 482 913. The parent tells the code to the child. The child types it
+    on the computer's lock screen. The computer is unlocked for 30 minutes, and then
+    it locks itself again.</desc>
+  <defs>
+    <clipPath id="hiw-typing"><rect class="hiw-typed-clip" x="624" y="150" width="72" height="40"/></clipPath>
+  </defs>
+
+  <!-- parent's phone with a minimal authenticator app -->
+  <rect x="20" y="20" width="160" height="310" rx="22" fill="#1b1d24"/>
+  <rect x="30" y="42" width="140" height="266" rx="8" fill="#fff"/>
+  <text x="42" y="70" font-size="16" font-weight="700" fill="#1b1d24">Authenticator</text>
+  <line x1="30" y1="84" x2="170" y2="84" stroke="#c4c8d0"/>
+  <text x="42" y="108" font-size="12" fill="#555a69">Homework</text>
+  <text x="42" y="124" font-size="12" fill="#555a69">30 min</text>
+  <circle cx="152" cy="112" r="8" fill="none" stroke="#1f6fd1" stroke-width="3"/>
+  <circle class="hiw-tap" cx="92" cy="148" r="26" fill="#1f6fd1" fill-opacity=".22"/>
+  <text class="hiw-hidden-code" x="42" y="160" font-size="26" fill="#555a69">••• •••</text>
+  <text class="hiw-code" x="40" y="158" font-size="25" font-weight="700" fill="#0b57b0"
+        font-family="ui-monospace, monospace">482 913</text>
+  <line x1="30" y1="178" x2="170" y2="178" stroke="#c4c8d0"/>
+  <text x="42" y="202" font-size="12" fill="#555a69">Settings</text>
+  <text x="42" y="218" font-size="12" fill="#555a69">kid@laptop</text>
+  <text x="42" y="252" font-size="26" fill="#555a69">••• •••</text>
+  <text x="100" y="356" font-size="15" fill="#555a69" text-anchor="middle">Parent's phone</text>
+
+  <!-- parent and child -->
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <g class="hiw-parent">
+      <circle cx="255" cy="216" r="24"/>
+      <path d="M213 330 Q213 256 255 256 Q297 256 297 330"/>
+    </g>
+    <g class="hiw-child">
+      <circle cx="470" cy="246" r="18"/>
+      <path d="M440 330 Q440 276 470 276 Q500 276 500 330"/>
+    </g>
+  </g>
+  <text x="255" y="356" font-size="15" fill="#555a69" text-anchor="middle">Parent</text>
+  <text x="470" y="356" font-size="15" fill="#555a69" text-anchor="middle">Child</text>
+
+  <!-- the parent says the code -->
+  <g class="hiw-bubble">
+    <path d="M230 60 h250 a20 20 0 0 1 20 20 v40 a20 20 0 0 1 -20 20 h-190 l-30 40 l5 -40
+             h-35 a20 20 0 0 1 -20 -20 v-40 a20 20 0 0 1 20 -20 z"
+          fill="#fff" stroke="#1b1d24" stroke-width="3"/>
+    <text x="365" y="111" font-size="30" font-weight="700" fill="#1b1d24" text-anchor="middle"
+          font-family="ui-monospace, monospace">4 8 2 9 1 3</text>
+  </g>
+
+  <!-- child's computer -->
+  <rect x="540" y="70" width="240" height="160" rx="10" fill="#1b1d24"/>
+  <path d="M520 232 h280 l-16 18 h-248 z" fill="#555a69"/>
+  <text x="660" y="356" font-size="15" fill="#555a69" text-anchor="middle">Child's computer</text>
+
+  <text class="hiw-later" x="660" y="52" font-size="17" font-weight="700" fill="#0b57b0"
+        text-anchor="middle">30 minutes later</text>
+  <g class="hiw-lock">
+    <rect x="550" y="80" width="220" height="140" fill="#1b1d24"/>
+    <path d="M653 102 v-7 a7 7 0 0 1 14 0 v7" fill="none" stroke="#fff" stroke-width="3"/>
+    <rect x="648" y="101" width="24" height="18" rx="3" fill="#fff"/>
+    <text x="660" y="141" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Time is up</text>
+    <rect x="590" y="152" width="140" height="32" rx="4" fill="#fff"/>
+    <text class="hiw-typed" clip-path="url(#hiw-typing)" x="660" y="175" font-size="20"
+          fill="#1b1d24" text-anchor="middle" font-family="ui-monospace, monospace">482913</text>
+    <text x="660" y="206" font-size="12" fill="#d0d3da" text-anchor="middle">Enter an unlock code</text>
+  </g>
+
+  <g class="hiw-unlocked">
+    <rect x="550" y="80" width="220" height="140" fill="#eef3fb"/>
+    <text x="660" y="118" font-size="17" font-weight="700" fill="#1b1d24" text-anchor="middle">Unlocked</text>
+    <text x="660" y="144" font-size="14" fill="#1b1d24" text-anchor="middle">Homework: 30 min</text>
+    <rect x="580" y="162" width="160" height="12" rx="6" fill="#c4c8d0"/>
+    <rect class="hiw-bar" x="580" y="162" width="160" height="12" rx="6" fill="#1f6fd1"/>
+    <text x="660" y="200" font-size="12" fill="#555a69" text-anchor="middle">Time left</text>
+  </g>
+</svg>
+<figcaption>
+  <ol class="hiw-steps" aria-live="polite">
+    <li data-step="1"><strong>1.</strong> The parent opens the authenticator app.</li>
+    <li data-step="2"><strong>2.</strong> The parent reveals the unlock code.</li>
+    <li data-step="3"><strong>3.</strong> The parent tells the code to the child.</li>
+    <li data-step="4"><strong>4.</strong> The child types the code in.</li>
+    <li data-step="5"><strong>5.</strong> The computer is unlocked for the session's time, here 30 minutes.</li>
+    <li data-step="6"><strong>6.</strong> When the time is up, the computer locks itself again.</li>
+  </ol>
+  <div class="hiw-controls" hidden>
+    <span class="hiw-nav">
+      {{- range seq 6 }}<button type="button" class="hiw-go" data-step="{{ . }}" aria-label="Step {{ . }}"></button>{{ end -}}
+    </span>
+    <button type="button" class="hiw-prev">Back</button>
+    <button type="button" class="hiw-next">Next</button>
+    <button type="button" class="hiw-play" aria-pressed="false">Pause</button>
+  </div>
+</figcaption>
+</figure>

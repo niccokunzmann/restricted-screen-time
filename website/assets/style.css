@@ -85,3 +85,54 @@ img { max-width: 100%; height: auto; }
 .ways a.way:hover, .ways a.way:focus-visible { background: var(--accent); color: #fff; }
 .ways .command { flex-basis: 100%; }
 .ways code { overflow-wrap: anywhere; }
+
+
+/* How it works presentation (layouts/_shortcodes/how-it-works.html) */
+.hiw { margin: 1.5rem 0; }
+.hiw-svg { width: 100%; height: auto; display: block; }
+.hiw-hidden-code, .hiw-code, .hiw-tap, .hiw-later, .hiw-bubble, .hiw-lock, .hiw-typed,
+.hiw-unlocked { opacity: 0; transition: opacity .4s; }
+.hiw[data-step="1"] .hiw-hidden-code,
+.hiw:not([data-step="1"]) .hiw-code,
+.hiw[data-step="2"] .hiw-tap,
+.hiw[data-step="3"] .hiw-bubble,
+.hiw:not([data-step="5"]) .hiw-lock,
+.hiw[data-step="4"] .hiw-typed,
+.hiw[data-step="5"] .hiw-unlocked,
+.hiw[data-step="6"] .hiw-later { opacity: 1; }
+.hiw-parent, .hiw-child { stroke: #1b1d24; transition: stroke .4s; }
+.hiw[data-step="2"] .hiw-parent, .hiw[data-step="3"] .hiw-parent,
+.hiw[data-step="4"] .hiw-child { stroke: #0b57b0; }
+/* typing: the code appears one digit at a time */
+.hiw-typed-clip { transform: scaleX(0); transform-box: fill-box; transform-origin: left; }
+.hiw[data-step="4"] .hiw-typed-clip { animation: hiw-typing 2.4s steps(6, end) .4s both; }
+@keyframes hiw-typing { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* the time left runs out */
+.hiw-bar { transform-box: fill-box; transform-origin: left; }
+.hiw[data-step="5"] .hiw-bar { animation: hiw-bar 3.6s linear .3s both; }
+@keyframes hiw-bar { from { transform: scaleX(1); } to { transform: scaleX(.04); } }
+.hiw[data-step="2"] .hiw-tap { animation: hiw-tap 1.2s ease-out 2; transform-box: fill-box; transform-origin: center; }
+@keyframes hiw-tap { from { transform: scale(.4); } to { transform: scale(1); } }
+
+.hiw-steps { list-style: none; margin: 1rem 0 .5rem; padding: 0; }
+.hiw-steps li { padding: .15rem 0; }
+/* with JavaScript: one step at a time, like a slide */
+.hiw.js .hiw-steps { min-height: 3.4em; }
+.hiw.js .hiw-steps li { display: none; font-size: 1.25rem; font-weight: 600; }
+.hiw.js .hiw-steps li.current { display: block; }
+.hiw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.hiw-controls[hidden] { display: none; }
+.hiw-controls > button { font: inherit; font-size: .95rem; padding: .35rem 1rem; border-radius: 6px;
+  border: 1px solid var(--muted); background: var(--bg); color: var(--fg); cursor: pointer; }
+.hiw-controls > button:hover, .hiw-controls > button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.hiw-nav { display: flex; gap: .1rem; flex-basis: 100%; }
+.hiw.js:not(.ready) * { transition: none !important; }
+.hiw-go { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.hiw-go::before { content: ""; display: block; width: .8rem; height: .8rem; margin: auto;
+  border-radius: 50%; border: 2px solid var(--muted); }
+.hiw-go.current::before { background: var(--accent); border-color: var(--accent); }
+.hiw-go:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .hiw * { transition: none !important; animation: none !important; }
+  .hiw-typed-clip, .hiw-bar { transform: none; }
+}

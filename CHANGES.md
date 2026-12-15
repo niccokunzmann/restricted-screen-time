@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.26](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.26) (2026-12-15)
+
+### New features
+
+- The **How it works** page is now short and starts with a small animated presentation: the parent reveals the code in the authenticator app, tells it to the child, the child types it in, the computer is unlocked for the session's time and then locks itself again. It has Back, Next and Pause, and stands still for people who prefer reduced motion. The full text moved to a new **Details** page.
+
+
 ## [0.1.25](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.25) (2026-12-15)
 
 ### New features

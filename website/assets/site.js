@@ -49,3 +49,45 @@ function openTarget() {
 }
 window.addEventListener("hashchange", openTarget);
 openTarget();
+
+
+// How it works: a small presentation that moves on by itself.
+for (const fig of document.querySelectorAll(".hiw")) {
+  const steps = fig.querySelectorAll(".hiw-steps li");
+  const dots = fig.querySelectorAll(".hiw-go");
+  const play = fig.querySelector(".hiw-play");
+  const list = fig.querySelector(".hiw-steps");
+  const last = steps.length;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let step = 1;
+  let timer = null;
+  function show(n) {
+    step = ((n - 1 + last) % last) + 1;
+    fig.dataset.step = String(step);
+    for (const el of [...steps, ...dots]) {
+      el.classList.toggle("current", el.dataset.step === String(step));
+    }
+    for (const dot of dots) {
+      dot.setAttribute("aria-current", dot.dataset.step === String(step) ? "step" : "false");
+    }
+  }
+  function setPlaying(on) {
+    clearInterval(timer);
+    timer = on ? setInterval(() => show(step + 1), 4200) : null;
+    play.textContent = on ? "Pause" : "Play";
+    play.setAttribute("aria-pressed", String(!on));
+    // Read the step aloud only when someone moves through it by hand.
+    list.setAttribute("aria-live", on ? "off" : "polite");
+  }
+  function go(n) { setPlaying(false); show(n); }
+  fig.classList.add("js");
+  fig.querySelector(".hiw-controls").hidden = false;
+  fig.querySelector(".hiw-prev").addEventListener("click", () => go(step - 1));
+  fig.querySelector(".hiw-next").addEventListener("click", () => go(step + 1));
+  for (const dot of dots) dot.addEventListener("click", () => go(Number(dot.dataset.step)));
+  play.addEventListener("click", () => setPlaying(timer === null));
+  show(1);
+  void fig.getBoundingClientRect();  // apply slide 1 without fading
+  fig.classList.add("ready");
+  setPlaying(!still);
+}
