@@ -307,3 +307,13 @@ def test_language_is_saved(tmp_path):
     s.language = "fr"
     storage.save_settings(s, db)
     assert storage.load_settings(db).language == "fr"
+
+
+def test_migrations_do_not_look_up_the_network_name(tmp_path, monkeypatch):
+    """socket.getfqdn() can wait 30 s for DNS without a network (macOS)."""
+
+    def slow(*_args):
+        raise AssertionError("getfqdn was called")
+
+    monkeypatch.setattr("socket.getfqdn", slow)
+    assert storage.migrate(tmp_path / "settings.sqlite3")

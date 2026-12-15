@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
 import sqlite3
 import urllib.parse
 from contextlib import closing, contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from yoyo import get_backend, read_migrations
 
@@ -59,12 +61,25 @@ def yoyo_uri(path: Path) -> str:
     return "sqlite:///" + urllib.parse.quote(path.as_posix(), safe="/:")
 
 
+def _quick_log_data(backend) -> None:
+    """yoyo logs each migration with socket.getfqdn(), a DNS lookup that can
+    take 30 s without a network (seen on macOS): use the plain host name."""
+    get_log_data = backend.get_log_data
+
+    def log_data(*args, **kwargs):
+        with patch.object(socket, "getfqdn", socket.gethostname):
+            return get_log_data(*args, **kwargs)
+
+    backend.get_log_data = log_data
+
+
 def migrate(path: Path | None = None) -> list[str]:
     """Apply all pending migrations; returns the ids that were applied."""
     path = (path or db_path()).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     backend = get_backend(yoyo_uri(path))
+    _quick_log_data(backend)
     try:
         with backend.lock():
             pending = backend.to_apply(read_migrations(str(MIGRATIONS_DIR)))
