@@ -123,7 +123,8 @@ scripts, so this happens on first start.
 
 The Flatpak updates itself: at every start it asks Flatpak to install a newer
 version from the repository it was installed from, and then restarts into it
-(not while the settings are open). **Settings → Updates** shows the version
+(not during the first setup, not while the settings or QR codes are shown:
+the restart waits until they are closed). **Settings → Updates** shows the version
 and can check now. This uses the Flatpak portal
 (`org.freedesktop.portal.Flatpak`), so it needs no extra permission. Flatpak
 refuses such an update if the new version needs more permissions; then

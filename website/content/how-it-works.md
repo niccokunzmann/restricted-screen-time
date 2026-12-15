@@ -58,7 +58,8 @@ are closed. Updates keep all settings.
 ## Updates
 
 The Linux (Flatpak) version installs updates by itself when it starts and then
-restarts into the new version. In the settings, **Updates** shows the version
+restarts into the new version. It waits with the restart while the app is being
+set up or the settings are open, so nothing entered there is lost. In the settings, **Updates** shows the version
 and can check for updates. On Windows, install the new version from
 this website.
 

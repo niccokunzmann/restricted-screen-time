@@ -1286,6 +1286,7 @@ class TimeKeeperApp(App):
         self._action_running = False
         self.updating = False
         self.update_result: updates.Result | None = None
+        self.restart_pending = False
         self.undo = UndoStack()
 
     # ---- kivy ----------------------------------------------------------
@@ -1326,10 +1327,19 @@ class TimeKeeperApp(App):
         self.updating = False
         self.update_result = result
         log.info("Update check: %s", result.message)
-        if result.updated and automatic and not self.ctrl.settings_open:
-            self.restart()
-            return
+        if result.updated and automatic:
+            # Restart when nobody is setting up the app (see _tick).
+            self.restart_pending = True
         self.settings_screen.show_update_state()
+
+    def safe_to_restart(self) -> bool:
+        """True unless a parent is setting up the app or using the settings:
+        a restart would lose what they entered (e.g. QR codes already scanned)."""
+        return (
+            self.ctrl.state != SETUP
+            and not self.ctrl.settings_open
+            and self.sm.current in ("block", "status")
+        )
 
     def restart(self):
         """Run the newest installed version instead of this one."""
@@ -1445,6 +1455,9 @@ class TimeKeeperApp(App):
 
     def _tick(self, dt):
         self.ctrl.tick(dt)
+        if self.restart_pending and self.safe_to_restart():
+            self.restart_pending = False
+            self.restart()
         self._apply_window()
         if self._last_mode == "block_full" and not Window.focus:
             Window.raise_window()
