@@ -2,7 +2,7 @@
 title: Child Time Keeper
 ---
 
-# Screen time, unlocked by a parent's phone
+# Screen time, unlocked by a parent's 6-digit code
 
 **Child Time Keeper** starts when the computer starts and blocks it when the
 allowed time is used up. A parent unlocks it with a 6-digit code from an
