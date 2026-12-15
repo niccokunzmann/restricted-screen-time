@@ -125,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
     # so logout/shutdown would wait until the app is force-killed. Let SIGTERM
     # end the process normally; closing the window is still refused.
     os.environ.setdefault("SDL_NO_SIGNAL_HANDLERS", "1")
+    # Windows: let SDL take the keyboard focus from the program used before
+    # (on Linux, focus.take_keyboard_focus does this).
+    os.environ.setdefault("SDL_HINT_FORCE_RAISEWINDOW", "1")
     from kivy.config import Config
 
     Config.set("kivy", "exit_on_escape", "0")

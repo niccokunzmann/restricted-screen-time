@@ -28,6 +28,7 @@ from . import (
     audio,
     autostart,
     diagnostics,
+    focus,
     system_actions,
     totp,
     transfer,
@@ -97,6 +98,8 @@ ACTION_RETRY_SECONDS = 10  # after a failed lock / standby / ...
 # An accepted standby request that did not lead to standby within this time
 # counts as failed (only where standby can be noticed, see sleepwatch.py).
 STANDBY_CHECK_SECONDS = 20
+# While the lock screen lacks the keyboard, ask for it again this often.
+FOCUS_RETRY_SECONDS = 1.0
 
 
 def fmt_duration(seconds: float) -> str:
@@ -700,9 +703,16 @@ class BlockScreen(Screen):
         self.app.after_code(res)
         self.code_in.focus = True
 
+    def focus_code(self):
+        """Typing goes into the code field (unless the power menu is open)."""
+        if not self.menu_open and not self.code_in.focus:
+            self.code_in.focus = True
+
     def update(self):
         ctrl = self.app.ctrl
         action = self.app.settings.block_action
+        if Window.focus:
+            self.focus_code()
         if ctrl.timer_visible and action in BLOCK_ACTION_NOUNS:
             seconds = int(ctrl.grace_left + 0.999)
             self.timer.text = f"{seconds}"
@@ -1419,6 +1429,7 @@ class TimeKeeperApp(App):
         # monotonic time by which an accepted standby must have happened
         self._standby_due: float | None = None
         self._standby_retry = False
+        self._focus_asked = 0.0
         self.updating = False
         self.update_result: updates.Result | None = None
         self.restart_pending = False
@@ -1429,6 +1440,7 @@ class TimeKeeperApp(App):
         Window.size = WINDOW_SIZE
         Window.clearcolor = (0.10, 0.11, 0.14, 1)
         Window.bind(on_request_close=self._on_request_close)
+        Window.bind(focus=self._on_window_focus)
         self.sm = ScreenManager(transition=NoTransition())
         self.register = RegisterScreen(self)
         self.block = BlockScreen(self)
@@ -1653,7 +1665,7 @@ class TimeKeeperApp(App):
             Window.fullscreen = "auto"
             Window.always_on_top = True
             Window.show()
-            Window.raise_window()
+            self._grab_focus()
         else:
             Window.always_on_top = False
             Window.fullscreen = False
@@ -1664,7 +1676,19 @@ class TimeKeeperApp(App):
                 Window.minimize()
             else:
                 Window.show()
-                Window.raise_window()
+                self._grab_focus()
+
+    def _grab_focus(self):
+        """Bring the window to the front and take the keyboard from other programs."""
+        self._focus_asked = time.monotonic()
+        Window.raise_window()
+        focus.take_keyboard_focus(Window)
+        if self.sm.current == "block":
+            self.block.focus_code()
+
+    def _on_window_focus(self, _window, focused):
+        if focused and self.sm.current == "block":
+            self.block.focus_code()
 
     def _tick(self, dt):
         self._check_standby()
@@ -1673,8 +1697,12 @@ class TimeKeeperApp(App):
             self.restart_pending = False
             self.restart()
         self._apply_window()
-        if self._last_mode == "block_full" and not Window.focus:
-            Window.raise_window()
+        if (
+            self._last_mode in ("block_full", "block_window")
+            and not Window.focus
+            and time.monotonic() - self._focus_asked >= FOCUS_RETRY_SECONDS
+        ):
+            self._grab_focus()
         if self.sm.current == "block":
             self.block.update()
         elif self.sm.current == "status":
