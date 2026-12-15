@@ -31,6 +31,8 @@ finish-args:
   # example Ubuntu's AppArmor rules. This lets the app run commands outside
   # its sandbox.
   - --talk-name=org.freedesktop.Flatpak
+  # Icon in the system tray (StatusNotifierItem)
+  - --talk-name=org.kde.StatusNotifierWatcher
   # Export and import the settings file (to use them on another computer)
   - --filesystem=xdg-download
   # Register itself to start at login (~/.config/autostart)

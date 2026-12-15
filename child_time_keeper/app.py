@@ -32,6 +32,7 @@ from . import (
     system_actions,
     totp,
     transfer,
+    tray,
     updates,
 )
 from .config import (
@@ -1439,6 +1440,8 @@ class TimeKeeperApp(App):
         self._standby_due: float | None = None
         self._standby_retry = False
         self._focus_asked = 0.0
+        self.tray = None
+        self._shown = False
         self._autostart_configured: bool | None = None
         self.updating = False
         self.update_result: updates.Result | None = None
@@ -1452,6 +1455,7 @@ class TimeKeeperApp(App):
         Window.clearcolor = (0.10, 0.11, 0.14, 1)
         Window.bind(on_request_close=self._on_request_close)
         Window.bind(focus=self._on_window_focus)
+        Window.bind(on_minimize=self._on_minimize)
         self.sm = ScreenManager(transition=NoTransition())
         self.register = RegisterScreen(self)
         self.block = BlockScreen(self)
@@ -1464,6 +1468,7 @@ class TimeKeeperApp(App):
     def on_start(self):
         self._sync_autostart()
         self.ctrl.start(load_state())
+        self._start_tray()
         self.show_state()
         Clock.schedule_interval(self._tick, 0.25)
         if updates.available():
@@ -1568,11 +1573,40 @@ class TimeKeeperApp(App):
             # dropped), so a minimized window never hides open settings.
             self.settings_screen.close()
         if self.ctrl.state in (UNLOCKED, PAUSED):
-            Window.minimize()
+            self._shown = False
+            self._apply_window(force=True)
         return True
+
+    # ---- tray -------------------------------------------------------------
+    def _start_tray(self):
+        def work():
+            found = tray.start(self._open_from_tray)
+            Clock.schedule_once(lambda _dt: self._tray_ready(found))
+
+        threading.Thread(target=work, daemon=True, name="tray-start").start()
+
+    def _tray_ready(self, found):
+        self.tray = found
+        if found is not None:
+            self._apply_window(force=True)  # from minimized into the tray
+
+    @mainthread
+    def _open_from_tray(self):
+        log.info("Opened from the tray")
+        self._shown = True
+        if self.ctrl.state in (UNLOCKED, PAUSED) and not self.ctrl.settings_open:
+            self.sm.current = "status"
+        self._apply_window(force=True)
+
+    def _on_minimize(self, *_):
+        # Minimizing the opened window puts it back into the tray.
+        if self.tray is not None and self._mode() == "normal" and self._shown:
+            self._shown = False
+            Clock.schedule_once(lambda _dt: self._apply_window(force=True))
 
     # ---- controller listener --------------------------------------------
     def on_state_changed(self, state):
+        self._shown = False
         if not self.ctrl.settings_open:
             self.show_state()
 
@@ -1712,7 +1746,8 @@ class TimeKeeperApp(App):
             return "normal"
         if self.ctrl.state == BLOCKING:
             return "block_full" if self.settings.maximize_foreground else "block_window"
-        return "hidden"
+        # Unlocked: in the tray (or minimized), unless opened from the tray.
+        return "normal" if self._shown else "hidden"
 
     def _apply_window(self, force: bool = False):
         mode = self._mode()
@@ -1732,7 +1767,9 @@ class TimeKeeperApp(App):
             Window.borderless = False
             Window.size = WINDOW_SIZE
             Window.restore()
-            if mode == "hidden":
+            if mode == "hidden" and self.tray is not None:
+                Window.hide()
+            elif mode == "hidden":
                 Window.minimize()
             else:
                 Window.show()

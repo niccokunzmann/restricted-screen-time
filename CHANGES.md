@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.22](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.22) (2026-12-15)
+
+### New features
+
+- An icon in the system tray: while the time runs, the window goes into the tray instead of the task bar, and clicking the icon opens it. Closing or minimizing the window puts it back. On Ubuntu's GNOME the AppIndicator extension shows the icon; where there is no tray, the window minimizes as before.
+
+
 ## [0.1.21](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.21) (2026-12-15)
 
 ### Bug fixes

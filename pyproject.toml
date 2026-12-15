@@ -17,6 +17,8 @@ dependencies = [
     "filelock>=3.16",
     "yoyo-migrations>=9",
     "cryptography>=44",
+    "pystray>=0.19 ; sys_platform == 'win32'",
+    "pillow>=10 ; sys_platform == 'win32'",
 ]
 
 [project.scripts]

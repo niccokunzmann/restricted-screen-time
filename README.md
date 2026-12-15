@@ -157,6 +157,7 @@ flatpak remote-modify --user --gpg-import=/tmp/child-time-keeper.gpg child-time-
 | Voice messages | `--socket=pulseaudio` |
 | Export / import the settings | `--filesystem=xdg-download` |
 | Standby / shut down / restart / log out when logind refuses the sandbox (for example Ubuntu's AppArmor) | the desktop's session manager (`org.gnome.SessionManager`, `org.kde.Shutdown`, `org.freedesktop.PowerManagement`, `org.xfce.SessionManager`), then `systemctl` / `loginctl` on the computer itself through `--talk-name=org.freedesktop.Flatpak` (`flatpak-spawn --host`). This lets the app run commands outside its sandbox. |
+| Icon in the system tray | `--talk-name=org.kde.StatusNotifierWatcher` (StatusNotifierItem; Windows: pystray) |
 | Updates only without mobile data | `--share=network`, only so the network monitor portal answers |
 
 Each action has a list of ways to do it, tried in order until one works:

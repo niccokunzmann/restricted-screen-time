@@ -35,7 +35,9 @@ a = Analysis(
     datas=[(os.path.join(ROOT, "child_time_keeper", "migrations"),
             os.path.join("child_time_keeper", "migrations"))]
           + copy_metadata("yoyo-migrations"),
-    hiddenimports=deps.pop("hiddenimports", []) + collect_submodules("yoyo.backends"),
+    hiddenimports=deps.pop("hiddenimports", [])
+    + collect_submodules("yoyo.backends")
+    + ["pystray._win32"],
     **deps,
 )
 pyz = PYZ(a.pure)
