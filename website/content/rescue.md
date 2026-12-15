@@ -33,10 +33,8 @@ the same user.
    rm ~/.config/autostart/io.github.childtimekeeper.ChildTimeKeeper.desktop
    ```
 
-   The settings stay in
-   `~/.var/app/io.github.childtimekeeper.ChildTimeKeeper`, so installing the
-   app again brings them back. To delete them too, add `--delete-data` to the
-   `flatpak uninstall` command.
+   Uninstalling keeps the settings, so installing the app again brings them
+   back. To start from scratch, [reset the app](#reset-the-app).
 4. Type `exit`, then go back to the desktop with **Ctrl + Alt + F1**. On some
    computers it is **F7** or **F2**: try them in turn.
 
@@ -52,15 +50,52 @@ and run `sudo flatpak uninstall io.github.childtimekeeper.ChildTimeKeeper`.
    select **Child Time Keeper** and choose **Disable**. To remove the app,
    delete the folder `%LOCALAPPDATA%\Programs\ChildTimeKeeper`.
 
+## Reset the app
+
+Resetting deletes all settings of the app on this computer: the sessions, the
+settings code, the voice messages and the remaining time. The authenticator
+entries on the phone stop working; delete them there too. At the next start
+the app asks again how to set it up.
+
+Uninstalling and installing the app again does **not** reset it: the settings
+are kept until you delete them.
+
+With the settings code: open the settings, choose **Reset app...** at the
+bottom and confirm with **Reset now**. Without it, delete the settings as
+follows.
+
+### Linux
+
+In a terminal, or on the text console (see [Linux](#linux) above):
+
+```
+flatpak kill io.github.childtimekeeper.ChildTimeKeeper
+rm -r ~/.var/app/io.github.childtimekeeper.ChildTimeKeeper
+```
+
+Then start the app again from the app menu, or log in again. To uninstall the
+app and delete its settings in one step instead:
+
+```
+flatpak uninstall --user --delete-data io.github.childtimekeeper.ChildTimeKeeper
+```
+
+Installed without Flatpak (`make install`)? The settings are in
+`~/.config/child-time-keeper`.
+
+### Windows
+
+1. End the app in the Task Manager (see [Windows](#windows) above).
+2. Press **Windows + R**, enter `%LOCALAPPDATA%` and delete the folder
+   **child-time-keeper**.
+3. Start the app again.
+
 ## Afterwards
 
 Set the app up again with a new phone: open the settings with the settings
 code and choose **Configure authenticator** for each session and for the
-settings code. If no code works at all, start again from scratch: remove the
-app together with its settings (on Linux with `--delete-data`, on Windows also
-delete the folder `%LOCALAPPDATA%\child-time-keeper`), install it again and choose
-**No, set up this computer**. Or import settings exported earlier from another
-computer.
+settings code. If no code works at all, [reset the app](#reset-the-app) and
+set it up again, or import settings exported earlier from another computer.
 
 Anyone who knows the account's password can do the same. Keep it away from
 the child, or use a password only the parents know.

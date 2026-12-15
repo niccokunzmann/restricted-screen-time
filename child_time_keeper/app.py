@@ -1039,6 +1039,50 @@ class SettingsScreen(Screen):
             )
         )
 
+        # Reset: a second click confirms.
+        g.add_widget(label("Reset", 20, ACCENT, bold=True))
+        self.reset_box = BoxLayout(
+            orientation="vertical", spacing=dp(8), size_hint_y=None
+        )
+        self.reset_box.bind(minimum_height=self.reset_box.setter("height"))
+        g.add_widget(self.reset_box)
+        self._show_reset_button()
+
+    # ------------------------------------------------------------ reset
+    def _show_reset_button(self):
+        box = self.reset_box
+        box.clear_widgets()
+        box.add_widget(
+            label(
+                "Delete all settings of the app on this computer and start "
+                "again with the first setup.",
+                14,
+                MUTED,
+            )
+        )
+        box.add_widget(
+            row(button("Reset app...", self._ask_reset, color=DANGER, width=200))
+        )
+
+    def _ask_reset(self):
+        box = self.reset_box
+        box.clear_widgets()
+        box.add_widget(
+            label(
+                "Really reset? This deletes all sessions, the settings code, the "
+                "voice messages and the remaining time. The authenticator "
+                "entries on the phone stop working. This can't be undone.",
+                16,
+                DANGER,
+            )
+        )
+        box.add_widget(
+            row(
+                button("Cancel", self._show_reset_button, color=MUTED, width=160),
+                button("Reset now", self.app.reset, color=DANGER, width=200),
+            )
+        )
+
     # ------------------------------------------------------------ actions
     def close(self):
         if self.recorder.recording:
@@ -1340,6 +1384,26 @@ class TimeKeeperApp(App):
             and not self.ctrl.settings_open
             and self.sm.current in ("block", "status")
         )
+
+    def reset(self):
+        """Delete all settings and go back to the first setup (no restart)."""
+        if self.settings_screen.recorder.recording:
+            self.settings_screen.recorder.stop()
+        fresh, s = Settings(), self.settings
+        for field in Settings.model_fields:
+            setattr(s, field, getattr(fresh, field))
+        save_settings(s)
+        legacy = legacy_file()
+        if legacy is not None:  # the first version's settings stay deleted too
+            legacy_done(legacy)
+        self.undo.clear()
+        audio.delete_unused(set())
+        ctrl = self.ctrl
+        ctrl.remaining, ctrl.active_session, ctrl.wait_left = 0.0, None, 0.0
+        ctrl.settings_saved()  # not registered any more: SETUP
+        ctrl.close_settings()
+        self.show_state()
+        log.warning("The app was reset; all settings were deleted.")
 
     def restart(self):
         """Run the newest installed version instead of this one."""

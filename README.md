@@ -316,6 +316,13 @@ explains it step by step. On Linux: Ctrl + Alt + F2, log in as the blocked
 user, then `flatpak kill io.github.childtimekeeper.ChildTimeKeeper` (until the
 next login) or `flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper`.
 
+
+**Reset:** Settings → **Reset app...** → **Reset now** deletes all settings,
+voice messages and the remaining time and starts the first setup again.
+Uninstalling does not reset the app: Flatpak keeps the settings in
+`~/.var/app/io.github.childtimekeeper.ChildTimeKeeper` unless you uninstall
+with `--delete-data` (see the rescue page).
+
 ## Limitations
 
 * **A determined child with technical skills can get around it.** The app
