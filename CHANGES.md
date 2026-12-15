@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.32](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.32) (2026-12-15)
+
+### Bug fixes
+
+- The website builds again: the language menu uses Hugo's current way of listing languages.
+
+
 ## [0.1.31](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.31) (2026-12-15)
 
 ### New features

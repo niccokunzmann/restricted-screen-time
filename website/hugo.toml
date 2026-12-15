@@ -17,23 +17,23 @@ enableRobotsTXT = false
 
 [languages.en]
   locale = "en"
-  languageName = "English"
+  label = "English"
   weight = 1
 [languages.de]
   locale = "de"
-  languageName = "Deutsch"
+  label = "Deutsch"
   weight = 2
   [languages.de.params]
     description = "Sperrt den Computer, wenn die Bildschirmzeit vorbei ist. Ein Elternteil entsperrt ihn mit einem Code aus einer Authenticator-App."
 [languages.fr]
   locale = "fr"
-  languageName = "Français"
+  label = "Français"
   weight = 3
   [languages.fr.params]
     description = "Bloque l'ordinateur quand le temps d'écran est écoulé. Un parent le débloque avec un code d'une application d'authentification."
 [languages.es]
   locale = "es"
-  languageName = "Español"
+  label = "Español"
   weight = 4
   [languages.es.params]
     description = "Bloquea el ordenador cuando se acaba el tiempo de pantalla. Una madre o un padre lo desbloquea con un código de una aplicación de autenticación."

@@ -43,14 +43,12 @@
       </summary>
       <ul>
         {{- $page := . }}
-        {{- range site.Languages }}
-        {{- $lang := .Lang }}
-        {{- $target := site.Home }}
-        {{- range $page.AllTranslations }}{{ if eq .Language.Lang $lang }}{{ $target = . }}{{ end }}{{ end }}
-        {{- $href := $target.RelPermalink }}
-        {{- if ne $target.Language.Lang $lang }}{{ $href = (index (where site.Sites "Language.Lang" $lang) 0).Home.RelPermalink }}{{ end }}
+        {{- range $site := hugo.Sites }}
+        {{- $lang := $site.Language.Lang }}
+        {{- $href := $site.Home.RelPermalink }}
+        {{- range $page.AllTranslations }}{{ if eq .Language.Lang $lang }}{{ $href = .RelPermalink }}{{ end }}{{ end }}
         <li><a href="{{ $href }}" hreflang="{{ $lang }}" lang="{{ $lang }}" data-lang="{{ $lang }}"
-               {{- if eq $lang site.Language.Lang }} aria-current="true"{{ end }}>{{ .LanguageName }}</a></li>
+               {{- if eq $lang site.Language.Lang }} aria-current="true"{{ end }}>{{ $site.Language.Label }}</a></li>
         {{- end }}
       </ul>
     </details>
