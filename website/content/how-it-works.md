@@ -20,9 +20,13 @@ code for all of them.
 The app goes fullscreen and stays on top. There is a grace period (default
 60 seconds) to enter a new unlock code. A countdown appears only in the last
 seconds (default 20). When the grace period runs out, the configured action
-runs: **lock screen**, **standby** or **shut down**, or nothing (the default:
-the block screen stays). After the computer is unlocked or woken up, the cycle
-starts again.
+runs: **lock screen**, **standby**, **log out**, **restart** or **shut down**,
+or nothing (the default: the block screen stays). Below the countdown the
+screen says what will happen, for example "10 seconds until shutdown". After
+the computer is unlocked or woken up, the cycle starts again.
+
+The power button at the bottom left of the block screen opens a menu to shut
+down, go to standby, restart, lock or log out right away.
 
 A code works only once, and up to 3 minutes after the phone shows the next one, so there is time to type it in. After each wrong code, the next try has to wait half a second. There is no limit on wrong codes.
 
@@ -35,8 +39,8 @@ Open the settings by entering a **settings code** instead of an unlock code.
 | Laptop name | `user@laptop` |
 | Default unlock time for new sessions | 1–1440 minutes |
 | Maximize the app and keep it in the foreground | yes / no |
-| Action after the grace period | lock screen, standby, shut down, nothing (overlay only, default) |
-| Lock after (grace period) | 10–600 seconds |
+| Action after the grace period | lock screen, standby, log out, restart, shut down, nothing (overlay only, default) |
+| Seconds until the action (grace period) | 10–600 seconds |
 | Show the countdown for the last | 1 second up to the grace period |
 | Pause blocking | for 0–1440 minutes (0 = until switched off) |
 | Sessions | register new ones (new QR code), remove, unlock now, configure authenticator (show the QR code again) |

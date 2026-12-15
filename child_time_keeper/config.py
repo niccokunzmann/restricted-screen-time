@@ -29,13 +29,30 @@ APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 APP_NAME = "Child Time Keeper"
 WEBSITE = "https://niccokunzmann.github.io/restricted-screen-time/"
 
-BlockAction = Literal["lock", "suspend", "shutdown", "none"]
-BLOCK_ACTIONS: tuple[str, ...] = ("lock", "suspend", "shutdown", "none")
+BlockAction = Literal["lock", "suspend", "logout", "restart", "shutdown", "none"]
+BLOCK_ACTIONS: tuple[str, ...] = (
+    "lock",
+    "suspend",
+    "logout",
+    "restart",
+    "shutdown",
+    "none",
+)
 BLOCK_ACTION_LABELS = {
     "lock": "Lock screen",
     "suspend": "Standby (suspend)",
+    "logout": "Log out",
+    "restart": "Restart",
     "shutdown": "Shut down",
     "none": "Nothing (overlay only)",
+}
+# Under the countdown: "10 / seconds until shutdown".
+BLOCK_ACTION_NOUNS = {
+    "lock": "lock",
+    "suspend": "standby",
+    "logout": "log out",
+    "restart": "restart",
+    "shutdown": "shutdown",
 }
 
 # (min, max) inclusive; shown as hints in the UI.
@@ -195,7 +212,7 @@ class Settings(_Model):
         if self.block_action == "none" and not self.maximize_foreground:
             raise ValueError(
                 "choose at least one blocking measure: maximize the app "
-                "or lock / standby / shut down"
+                "or lock / standby / log out / restart / shut down"
             )
         names = [s.name.lower() for s in self.sessions]
         if len(names) != len(set(names)):

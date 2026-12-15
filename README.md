@@ -30,8 +30,12 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 2. **Blocked:** the app goes fullscreen and stays on top (configurable). There
    is a grace period (default 60 s) to enter a code. A countdown appears only
    in the last seconds (default 20 s). When the grace period runs out, the
-   configured action runs: **lock screen**, **standby** or **shut down**,
-   or nothing (overlay only, the default). The cycle then repeats.
+   configured action runs: **lock screen**, **standby**, **log out**,
+   **restart** or **shut down**, or nothing (overlay only, the default).
+   Below the countdown the screen says what will happen ("10 seconds until
+   shutdown"). The power button at the bottom left opens a menu to shut
+   down, go to standby, restart, lock or log out right away. The cycle then
+   repeats.
 3. **Unlocked:** the window minimizes and counts down the session's time. Voice
    messages play X minutes before the lock and when the lock becomes active.
 
@@ -42,8 +46,8 @@ Android and iOS later. Linux builds ship as a Flatpak, served from GitHub Pages.
 | Laptop name | `user@laptop` form, default `<user>@<hostname>` |
 | Default unlock time for new sessions | 1–1440 min |
 | Maximize app and keep it in the foreground | yes / no |
-| Action after the grace period | lock screen, standby, shut down, nothing (overlay only, default) |
-| Lock after X seconds (grace period) | 10–600 s |
+| Action after the grace period | lock screen, standby, log out, restart, shut down, nothing (overlay only, default) |
+| Seconds until the action (grace period) | 10–600 s |
 | Show timer for the last X seconds | 1 s up to the grace period |
 | Pause blocking | on/off, for 0–1440 min (0 = until switched off) |
 | Sessions | add (with a new QR code), remove, "unlock now", "configure authenticator" (show the QR code again, for example for a second phone) |
@@ -108,7 +112,8 @@ scripts, so this happens on first start.
 | Needs | Flatpak permission |
 | --- | --- |
 | Lock screen | `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` (session bus), logind `Session.Lock` |
-| Standby / shut down | `--system-talk-name=org.freedesktop.login1` (`Suspend` / `PowerOff`; polkit allows the active local user) |
+| Standby / restart / shut down | `--system-talk-name=org.freedesktop.login1` (`Suspend` / `Reboot` / `PowerOff`; polkit allows the active local user) |
+| Log out | `org.gnome.SessionManager`, `org.kde.Shutdown`, `org.kde.ksmserver`, `org.xfce.SessionManager` (session bus), logind `Session.Terminate` |
 | Autostart | `--filesystem=xdg-config/autostart:create` |
 | Fullscreen and always on top | `--socket=x11` (works on X11 and through XWayland) |
 | Voice messages | `--socket=pulseaudio` |

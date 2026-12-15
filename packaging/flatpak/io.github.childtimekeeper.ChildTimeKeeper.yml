@@ -11,11 +11,16 @@ finish-args:
   - --device=dri
   # Voice messages: recording and playback
   - --socket=pulseaudio
-  # Lock screen / standby / shutdown via systemd-logind
+  # Lock screen / standby / log out / restart / shutdown via systemd-logind
   - --system-talk-name=org.freedesktop.login1
   # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
   - --talk-name=org.freedesktop.ScreenSaver
   - --talk-name=org.gnome.ScreenSaver
+  # Log out through the desktop's session manager (GNOME, KDE, Xfce)
+  - --talk-name=org.gnome.SessionManager
+  - --talk-name=org.kde.Shutdown
+  - --talk-name=org.kde.ksmserver
+  - --talk-name=org.xfce.SessionManager
   # Export and import the settings file (to use them on another computer)
   - --filesystem=xdg-download
   # Register itself to start at login (~/.config/autostart)

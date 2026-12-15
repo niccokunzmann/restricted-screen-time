@@ -9,10 +9,13 @@ import time
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
+from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
 from kivy.uix.checkbox import CheckBox
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.image import Image
 from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
@@ -23,6 +26,7 @@ from . import __version__, audio, autostart, system_actions, totp, transfer, upd
 from .config import (
     APP_NAME,
     BLOCK_ACTION_LABELS,
+    BLOCK_ACTION_NOUNS,
     BLOCK_ACTIONS,
     LAPTOP_NAME_MAX,
     LIMITS,
@@ -40,6 +44,7 @@ from .config import (
     check,
 )
 from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
+from .icons import Icon
 from .qr import qr_texture
 from .storage import (
     legacy_done,
@@ -490,18 +495,70 @@ class RegisterScreen(Screen):
         self.app.show_settings()
 
 
+# The power menu on the "Time is up" screen, top to bottom.
+POWER_MENU = (
+    ("shutdown", "Shut down"),
+    ("suspend", "Standby"),
+    ("restart", "Restart"),
+    ("lock", "Lock"),
+    ("logout", "Log out"),
+)
+
+
+class PowerMenu(BoxLayout):
+    """The list of power actions above the power button."""
+
+    def __init__(self, on_choose, **kw):
+        super().__init__(
+            orientation="vertical",
+            size_hint=(None, None),
+            width=dp(220),
+            height=dp(56 * len(POWER_MENU) + 12),
+            padding=dp(6),
+            spacing=dp(2),
+            **kw,
+        )
+        with self.canvas.before:
+            Color(0.16, 0.17, 0.22, 1)
+            self._rect = RoundedRectangle(radius=[dp(10)])
+        self.bind(pos=self._sync, size=self._sync)
+        self.buttons = {}
+        for action, text in POWER_MENU:
+            btn = Button(
+                background_normal="",
+                background_color=(0, 0, 0, 0),
+                size_hint_y=None,
+                height=dp(56),
+            )
+            inner = BoxLayout(spacing=dp(14), padding=(dp(12), dp(10)))
+            inner.add_widget(Icon(kind=action, size_hint_x=None, width=dp(30)))
+            inner.add_widget(label(text, 18, height=36, pos_hint={"center_y": 0.5}))
+            btn.add_widget(inner)
+            btn.bind(
+                pos=lambda b, _v, i=inner: setattr(i, "pos", b.pos),
+                size=lambda b, _v, i=inner: setattr(i, "size", b.size),
+            )
+            btn.bind(on_release=lambda _b, a=action: on_choose(a))
+            self.buttons[action] = btn
+            self.add_widget(btn)
+
+    def _sync(self, *_):
+        self._rect.pos, self._rect.size = self.pos, self.size
+
+
 class BlockScreen(Screen):
     def __init__(self, app: TimeKeeperApp, **kw):
         super().__init__(name="block", **kw)
         self.app = app
         self.bg = Background(rgba=(0.06, 0.07, 0.10, 1))
+        self.layer = FloatLayout()
         anchor = AnchorLayout(anchor_x="center", anchor_y="center")
         box = BoxLayout(
             orientation="vertical",
             spacing=dp(14),
             size_hint=(None, None),
             width=dp(560),
-            height=dp(420),
+            height=dp(460),
         )
         self.title = label("Time is up", 40, bold=True, halign="center")
         self.subtitle = label("", 18, MUTED, halign="center")
@@ -513,11 +570,80 @@ class BlockScreen(Screen):
         )
         self.message = label("", 16, DANGER, halign="center")
         self.timer = label("", 56, DANGER, bold=True, halign="center", height=80)
-        for w in (self.title, self.subtitle, self.code_in, self.message, self.timer):
+        self.timer_action = label("", 20, DANGER, halign="center", height=30)
+        for w in (
+            self.title,
+            self.subtitle,
+            self.code_in,
+            self.message,
+            self.timer,
+            self.timer_action,
+        ):
             box.add_widget(w)
         anchor.add_widget(box)
-        self.bg.add_widget(anchor)
+        self.layer.add_widget(anchor)
+
+        # Power button at the bottom left; it opens the power menu.
+        self.power_btn = Button(
+            background_normal="",
+            background_color=(0.16, 0.17, 0.22, 1),
+            size_hint=(None, None),
+            size=(dp(56), dp(56)),
+            pos_hint={"x": 0.02, "y": 0.03},
+        )
+        self.power_icon = Icon(kind="power")
+        self.power_btn.add_widget(self.power_icon)
+        self.power_btn.bind(pos=self._place_power_icon, size=self._place_power_icon)
+        self.power_btn.bind(on_release=lambda *_: self.toggle_menu())
+        self.layer.add_widget(self.power_btn)
+        self.menu = PowerMenu(self._choose)
+        self.menu.bind(size=self._place_menu)
+        self.power_btn.bind(pos=self._place_menu)
+
+        self.bg.add_widget(self.layer)
         self.add_widget(self.bg)
+
+    def _place_power_icon(self, *_):
+        pad = dp(12)
+        self.power_icon.pos = (self.power_btn.x + pad, self.power_btn.y + pad)
+        self.power_icon.size = (
+            self.power_btn.width - 2 * pad,
+            self.power_btn.height - 2 * pad,
+        )
+
+    def _place_menu(self, *_):
+        self.menu.pos = (self.power_btn.x, self.power_btn.top + dp(8))
+
+    @property
+    def menu_open(self) -> bool:
+        return self.menu.parent is not None
+
+    def toggle_menu(self):
+        if self.menu_open:
+            self.close_menu()
+        else:
+            self.layer.add_widget(self.menu)
+            self._place_menu()
+
+    def close_menu(self):
+        if self.menu_open:
+            self.layer.remove_widget(self.menu)
+            self.code_in.focus = True
+
+    def on_touch_down(self, touch):
+        # A click next to the open menu closes it.
+        if (
+            self.menu_open
+            and not self.menu.collide_point(*touch.pos)
+            and not self.power_btn.collide_point(*touch.pos)
+        ):
+            self.close_menu()
+            return True
+        return super().on_touch_down(touch)
+
+    def _choose(self, action):
+        self.close_menu()
+        self.app.run_system_action(action)
 
     def on_pre_enter(self, *_):
         s = self.app.settings
@@ -527,6 +653,7 @@ class BlockScreen(Screen):
         )
         self.code_in.text = ""
         self.message.text = ""
+        self.close_menu()
 
     def on_enter(self, *_):
         Clock.schedule_once(lambda _dt: setattr(self.code_in, "focus", True), 0.3)
@@ -551,11 +678,16 @@ class BlockScreen(Screen):
 
     def update(self):
         ctrl = self.app.ctrl
-        if ctrl.timer_visible:
-            self.timer.text = f"{int(ctrl.grace_left + 0.999)}"
+        action = self.app.settings.block_action
+        if ctrl.timer_visible and action in BLOCK_ACTION_NOUNS:
+            seconds = int(ctrl.grace_left + 0.999)
+            self.timer.text = f"{seconds}"
+            unit = "second" if seconds == 1 else "seconds"
+            self.timer_action.text = f"{unit} until {BLOCK_ACTION_NOUNS[action]}"
             self.bg.set_color((0.20, 0.05, 0.07, 1))
         else:
             self.timer.text = ""
+            self.timer_action.text = ""
             self.bg.set_color((0.06, 0.07, 0.10, 1))
 
 
@@ -710,7 +842,9 @@ class SettingsScreen(Screen):
         )
         g.add_widget(label("Then, after the grace period:", 15))
         self.action_buttons = {}
-        action_row = row(height=44, spacing=6)
+        action_row = GridLayout(
+            cols=3, spacing=dp(6), size_hint_y=None, height=dp(42 * 2 + 6)
+        )
         for action in BLOCK_ACTIONS:
             tb = toggle(
                 BLOCK_ACTION_LABELS[action],
@@ -722,7 +856,7 @@ class SettingsScreen(Screen):
         g.add_widget(action_row)
         lo, hi = LIMITS["grace_seconds"]
         g.add_widget(
-            label(f"Lock after X seconds (time to enter a new code, {lo}-{hi})", 15)
+            label(f"Seconds until then (time to enter a new code, {lo}-{hi})", 15)
         )
         self.grace_in = DigitInput(text=str(s.grace_seconds), max_len=3)
         g.add_widget(self.grace_in)
@@ -1218,6 +1352,10 @@ class TimeKeeperApp(App):
             self.show_state()
 
     def on_block_action(self, action):
+        self.run_system_action(action)
+
+    def run_system_action(self, action):
+        """Lock, standby, ... in the background, one at a time."""
         if self._action_running:
             return
 

@@ -16,8 +16,8 @@ connection needed.
   the settings.
 - **Several computers:** export the settings to an encrypted file and import it
   on another computer to use the same codes.
-- **When the time is up:** fullscreen block screen, then lock, standby or
-  shut down.
+- **When the time is up:** fullscreen block screen, then lock, standby, log
+  out, restart or shut down.
 - **Voice reminders** recorded by a parent, played before the lock.
 
 Runs on Linux and Windows (macOS is paused for now). See [how it works](how-it-works/).

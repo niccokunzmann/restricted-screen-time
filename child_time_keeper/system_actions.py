@@ -1,5 +1,5 @@
-"""Lock / standby / shut down the computer on Linux (also inside Flatpak),
-Windows and macOS.
+"""Lock / standby / log out / restart / shut down the computer on Linux (also
+inside Flatpak), Windows and macOS.
 
 On Linux everything goes through D-Bus (systemd-logind and the desktop's
 screensaver service), which works from inside the Flatpak sandbox with the
@@ -112,6 +112,63 @@ def _linux_shutdown() -> bool:
     )
 
 
+def _linux_restart() -> bool:
+    return _dbus_call("SYSTEM", *LOGIN1, "Reboot", "b", (False,)) or _run(
+        ["systemctl", "reboot"]
+    )
+
+
+def _linux_logout() -> bool:
+    session_id = os.environ.get("XDG_SESSION_ID", "")
+    attempts = [
+        # GNOME, Budgie, Cinnamon (1 = without asking)
+        lambda: _dbus_call(
+            "SESSION",
+            "org.gnome.SessionManager",
+            "/org/gnome/SessionManager",
+            "org.gnome.SessionManager",
+            "Logout",
+            "u",
+            (1,),
+        ),
+        # KDE Plasma 6 and 5
+        lambda: _dbus_call(
+            "SESSION", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", "logout"
+        ),
+        lambda: _dbus_call(
+            "SESSION",
+            "org.kde.ksmserver",
+            "/KSMServer",
+            "org.kde.KSMServerInterface",
+            "logout",
+            "iii",
+            (0, 0, 0),
+        ),
+        # Xfce (no dialog, allow saving)
+        lambda: _dbus_call(
+            "SESSION",
+            "org.xfce.SessionManager",
+            "/org/xfce/SessionManager",
+            "org.xfce.Session.Manager",
+            "Logout",
+            "bb",
+            (False, True),
+        ),
+        # Any desktop: end the login session.
+        lambda: _dbus_call(
+            "SYSTEM",
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1/session/auto",
+            "org.freedesktop.login1.Session",
+            "Terminate",
+        ),
+        lambda: (
+            bool(session_id) and _run(["loginctl", "terminate-session", session_id])
+        ),
+    ]
+    return any(a() for a in attempts)
+
+
 # ---------------------------------------------------------------- Windows
 
 
@@ -142,6 +199,14 @@ def _win_shutdown() -> bool:
     return _run(["shutdown", "/s", "/t", "0"])
 
 
+def _win_restart() -> bool:
+    return _run(["shutdown", "/r", "/t", "0"])
+
+
+def _win_logout() -> bool:
+    return _run(["shutdown", "/l"])
+
+
 # ---------------------------------------------------------------- macOS
 
 
@@ -166,16 +231,38 @@ def _mac_shutdown() -> bool:
     return _run(["osascript", "-e", 'tell application "System Events" to shut down'])
 
 
+def _mac_restart() -> bool:
+    return _run(["osascript", "-e", 'tell application "System Events" to restart'])
+
+
+def _mac_logout() -> bool:
+    return _run(["osascript", "-e", 'tell application "System Events" to log out'])
+
+
 # ---------------------------------------------------------------- API
 
 _TABLE = {
     "linux": {
         "lock": _linux_lock,
         "suspend": _linux_suspend,
+        "logout": _linux_logout,
+        "restart": _linux_restart,
         "shutdown": _linux_shutdown,
     },
-    "win32": {"lock": _win_lock, "suspend": _win_suspend, "shutdown": _win_shutdown},
-    "darwin": {"lock": _mac_lock, "suspend": _mac_suspend, "shutdown": _mac_shutdown},
+    "win32": {
+        "lock": _win_lock,
+        "suspend": _win_suspend,
+        "logout": _win_logout,
+        "restart": _win_restart,
+        "shutdown": _win_shutdown,
+    },
+    "darwin": {
+        "lock": _mac_lock,
+        "suspend": _mac_suspend,
+        "logout": _mac_logout,
+        "restart": _mac_restart,
+        "shutdown": _mac_shutdown,
+    },
 }
 
 

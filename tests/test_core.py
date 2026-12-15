@@ -310,3 +310,29 @@ def test_time_running_out_in_settings_does_not_lock():
 def test_default_is_overlay_only():
     assert Settings().block_action == "none"
     assert Settings().maximize_foreground  # the overlay needs it
+
+
+def test_every_action_exists_on_every_platform():
+    from child_time_keeper import system_actions
+    from child_time_keeper.config import BLOCK_ACTION_NOUNS, BLOCK_ACTIONS
+
+    real = set(BLOCK_ACTIONS) - {"none"}
+    assert set(BLOCK_ACTION_NOUNS) == real
+    for platform, table in system_actions._TABLE.items():
+        assert set(table) == real, platform
+
+
+@pytest.mark.parametrize("action", ["logout", "restart"])
+def test_new_block_actions_are_settings(action):
+    assert Settings(block_action=action).block_action == action
+
+
+def test_dry_run_performs_nothing(monkeypatch):
+    from child_time_keeper import system_actions
+
+    monkeypatch.setenv("CTK_DRY_RUN", "1")
+    called = []
+    monkeypatch.setattr(system_actions, "_run", called.append)
+    for action in ("lock", "suspend", "logout", "restart", "shutdown"):
+        assert system_actions.perform(action)
+    assert called == []
