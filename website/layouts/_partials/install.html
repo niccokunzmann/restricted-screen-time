@@ -6,7 +6,12 @@
 <code>flatpak update</code>:</p>
 <pre><code>flatpak remote-add --user --if-not-exists {{ $remote }} {{ $repofile }}
 flatpak install --user {{ $remote }} {{ site.Params.appId }}</code></pre>
-<p>Or install with one command:</p>
+<p>Or with the software center, like on Flathub:</p>
+<p><a class="button" href="{{ $ref }}" download>Install</a></p>
+<p>This downloads <code>{{ site.Params.appId }}.flatpakref</code>. Open it, and
+  GNOME Software or KDE Discover installs the app together with the repository
+  and its key, so updates arrive by themselves. The same file works in a
+  terminal:</p>
 <pre><code>flatpak install --user {{ $ref }}</code></pre>
 {{- $key := "child-time-keeper.gpg" | absURL }}
 <p>The repository is signed with the key
