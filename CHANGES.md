@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.33](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.33) (2026-12-19)
+
+### New features
+
+- Software catalogues can now show screenshots, descriptions and release notes in English, German, Spanish and French, with developer details and a link to the help page.
+
+
 ## [0.1.32](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.32) (2026-12-15)
 
 ### Bug fixes
