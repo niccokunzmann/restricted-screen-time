@@ -2,6 +2,8 @@
 
 **Website and downloads: <https://child-time-keeper.quelltext.eu/>**
 
+[![Download on sloppack](https://sloppack.github.io/badge.svg)](https://sloppack.github.io/apps/niccokunzmann/restricted-screen-time/)
+
 A screen-time keeper for Linux, Windows and macOS. It starts at login and
 blocks the computer when the allowed time is used up. A parent unlocks it with
 a 6-digit code from an authenticator app (Google Authenticator, Microsoft

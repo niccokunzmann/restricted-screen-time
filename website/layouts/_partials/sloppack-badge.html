@@ -1,0 +1,5 @@
+{{- /* Download badge linking to this app's page on sloppack (badge in the page's language). */ -}}
+{{- $lang := site.Language.Lang -}}
+{{- $badge := cond (eq $lang "en") "badge.svg" (printf "badge-%s.svg" $lang) -}}
+{{- $prefix := cond (eq $lang "en") "" (printf "%s/" $lang) -}}
+<p class="sloppack-badge"><a href="https://sloppack.github.io/{{ $prefix }}apps/niccokunzmann/restricted-screen-time/"><img src="https://sloppack.github.io/{{ $badge }}" alt="{{ T "sloppack_badge" }}" width="180" height="56"></a></p>

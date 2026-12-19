@@ -79,3 +79,4 @@ hiw_next: Siguiente
 hiw_pause: Pausa
 hiw_play: Reproducir
 hiw_go: "Paso {{ .n }}"
+sloppack_badge: "Descargar en sloppack"

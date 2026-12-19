@@ -9,6 +9,7 @@ Texts: i18n/<language>.yaml. */ -}}
     <h3>{{ T "child_flatpak_title" }}</h3>
     <p>{{ T "child_flatpak_setup" | safeHTML }}</p>
     {{ partial "install.html" . }}
+    {{ partial "sloppack-badge.html" . }}
     <h3>{{ T "child_single_title" }}</h3>
     <p>{{ T "child_single_text" (dict "url" (printf "%schild-time-keeper.flatpak" $download)) | safeHTML }}</p>
     <pre><code>flatpak install --user child-time-keeper.flatpak</code></pre>

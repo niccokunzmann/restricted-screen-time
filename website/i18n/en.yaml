@@ -81,3 +81,4 @@ hiw_next: Next
 hiw_pause: Pause
 hiw_play: Play
 hiw_go: "Step {{ .n }}"
+sloppack_badge: "Download on sloppack"
