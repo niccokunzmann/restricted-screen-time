@@ -74,6 +74,14 @@
   <launchable type="desktop-id">io.github.childtimekeeper.ChildTimeKeeper.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.34" date="2026-12-19">
+      <description>
+        <p>The download page links to the app's page on sloppack.</p>
+        <p xml:lang="de">Die Download-Seite verweist auf die Seite der App bei sloppack.</p>
+        <p xml:lang="es">La página de descarga enlaza con la página de la aplicación en sloppack.</p>
+        <p xml:lang="fr">La page de téléchargement renvoie vers la page de l’application sur sloppack.</p>
+      </description>
+    </release>
     <release version="0.1.33" date="2026-12-19">
       <description>
         <p>Software catalogues can now show screenshots, translated descriptions and links to help.</p>

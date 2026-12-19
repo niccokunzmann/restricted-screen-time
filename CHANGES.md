@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.34](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.34) (2026-12-19)
+
+### Documentation
+
+- The download page links to the app on sloppack with the "Download on sloppack" badge.
+
+
 ## [0.1.33](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.33) (2026-12-19)
 
 ### New features
