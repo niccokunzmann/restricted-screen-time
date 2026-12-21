@@ -18,3 +18,5 @@ website/resources/_gen/
 /.prompts/
 *private.asc
 *.dmg
+build-flatpark/
+*-flatpark-*.tar.xz

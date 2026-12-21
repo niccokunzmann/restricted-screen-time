@@ -1,6 +1,6 @@
 app-id: io.github.childtimekeeper.ChildTimeKeeper
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 command: child-time-keeper
 finish-args:
@@ -74,3 +74,4 @@ modules:
           - repo
           - site
           - dist
+          - build-flatpark

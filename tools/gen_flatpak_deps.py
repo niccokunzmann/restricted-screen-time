@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "packaging" / "flatpak" / "python3-deps.json"
-PY = (3, 13)  # Python of org.freedesktop.Platform 25.08
+PY = (3, 14)  # Python of org.freedesktop.Platform 26.08
 ARCHES = ("x86_64", "aarch64")
 WHEEL_RE = re.compile(
     r"^(?P<name>[^-]+)-(?P<ver>[^-]+)(-\d[^-]*)?-(?P<py>[^-]+)-(?P<abi>[^-]+)-(?P<plat>[^-]+)\.whl$"

@@ -28,10 +28,15 @@ def _load_sounddevice():
     def find_library(name):
         found = original(name)
         if found is None and name == "portaudio":
-            # Inside Flatpak, ldconfig does not list /app/lib.
-            for cand in ("/app/lib/libportaudio.so.2", "/app/lib/libportaudio.so"):
-                if Path(cand).exists():
-                    return cand
+            # Inside Flatpak, ldconfig does not list /app/lib. The FlatPark
+            # package unpacks the same tree to /app/extra/child-time-keeper:
+            # there PortAudio is in <prefix>/lib next to this app's
+            # share/child-time-keeper/child_time_keeper.
+            prefix = Path(__file__).resolve().parents[3]
+            for lib in (Path("/app/lib"), prefix / "lib"):
+                for cand in (lib / "libportaudio.so.2", lib / "libportaudio.so"):
+                    if cand.exists():
+                        return str(cand)
         return found
 
     ctypes.util.find_library = find_library

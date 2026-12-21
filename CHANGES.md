@@ -7,6 +7,17 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.35](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.35) (2026-12-21)
+
+### New features
+
+- Each release also carries the app for FlatPark (flatpark.org): child-time-keeper-<version>-flatpark-x86_64.tar.xz, the same Flatpak build installed under /app/extra/child-time-keeper.
+
+### Dependency changes
+
+- The Flatpak runs on org.freedesktop.Platform 26.08 (Python 3.14) with Kivy 2.3.2.
+
+
 ## [0.1.34](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.34) (2026-12-19)
 
 ### Documentation

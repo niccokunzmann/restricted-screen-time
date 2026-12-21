@@ -7,7 +7,7 @@ PYTHON_VER := 3.13
 UV         ?= uv
 HUGO       ?= hugo
 
-.PHONY: help sync dev run run-dry test lint format flatpak-deps flatpak flatpak-bundle flatpak-run \
+.PHONY: help sync dev run run-dry test lint format flatpak-deps flatpak flatpak-bundle flatpak-run flatpark-payload flatpark-registry \
         site site-serve icons gallery gpg-key install uninstall clean
 
 help:
@@ -23,6 +23,8 @@ help:
 	@echo "  make flatpak-deps   regenerate packaging/flatpak/python3-deps.json from uv.lock"
 	@echo "  make flatpak        build and install the Flatpak for the current user"
 	@echo "  make flatpak-bundle build child-time-keeper.flatpak (single-file installer)"
+	@echo "  make flatpark-payload  build the tree FlatPark repackages (child-time-keeper-*-flatpark-*.tar.xz)"
+	@echo "  make flatpark-registry the folder for registry/$(APP_ID) in a flatpark/flatpark PR (PAYLOAD_URL=...)"
 	@echo "  make site           build the Hugo site into website/public (needs ./repo)"
 	@echo "  make site-serve     preview the Hugo site at http://localhost:1313/"
 	@echo "  make icons          render the website's favicons from the app icon (rsvg-convert)"
@@ -74,6 +76,28 @@ flatpak:
 flatpak-bundle: flatpak
 	flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
 		repo child-time-keeper.flatpak $(APP_ID) stable
+
+flatpark-payload:
+	$(UV) run --frozen python tools/flatpark_payload.py
+
+# The folder to submit as registry/$(APP_ID) in a flatpark/flatpark PR, pinned
+# to the tree on the GitHub release of the current version (PAYLOAD_URL can
+# point elsewhere, for example file:// to test before the release exists).
+FLATPARK_DIR = build-flatpark/registry/$(APP_ID)
+VERSION      = $$(sed -n 's/^__version__ = "\(.*\)"/\1/p' child_time_keeper/__init__.py)
+PAYLOAD_URL ?= https://github.com/niccokunzmann/restricted-screen-time/releases/download/v$(VERSION)/child-time-keeper-$(VERSION)-flatpark-x86_64.tar.xz
+
+flatpark-registry:
+	rm -rf $(FLATPARK_DIR) && mkdir -p $(FLATPARK_DIR)
+	curl -fsSL -o build-flatpark/published.tar.xz "$(PAYLOAD_URL)"
+	cp packaging/flatpark/flatpark.yml packaging/flatpark/apply_extra.sh packaging/flatpark/child-time-keeper-wrapper \
+		packaging/flatpark/resolve-update.sh packaging/linux/$(APP_ID).desktop packaging/linux/$(APP_ID).svg $(FLATPARK_DIR)/
+	python3 tools/flatpark_metainfo.py packaging/linux/$(APP_ID).metainfo.xml $(FLATPARK_DIR)/$(APP_ID).metainfo.xml
+	sed -e "s|@URL@|$(PAYLOAD_URL)|" \
+		-e "s|@SHA256@|$$(sha256sum build-flatpark/published.tar.xz | cut -d' ' -f1)|" \
+		-e "s|@SIZE@|$$(stat -c %s build-flatpark/published.tar.xz)|" \
+		packaging/flatpark/$(APP_ID).yml > $(FLATPARK_DIR)/$(APP_ID).yml
+	@echo $(FLATPARK_DIR)
 
 flatpak-run:
 	flatpak run $(APP_ID)
