@@ -9,6 +9,7 @@ KIVY_HOME to its own config folder (__main__.py).
 import os
 import tempfile
 
-os.environ.setdefault("KIVY_HOME", tempfile.mkdtemp(prefix="ctk-kivy-"))
+# Set, not setdefault: the workers inherit the environment of the main process.
+os.environ["KIVY_HOME"] = tempfile.mkdtemp(prefix="ctk-kivy-")
 os.environ.setdefault("KIVY_NO_ARGS", "1")
 os.environ.setdefault("KIVY_NO_FILELOG", "1")
