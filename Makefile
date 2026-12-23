@@ -1,4 +1,7 @@
-APP_ID     := io.github.childtimekeeper.ChildTimeKeeper
+APP_ID     := io.github.niccokunzmann.ChildTimeKeeper
+# The old ID: still published for installations from before 0.1.38, and the ID
+# of the FlatPark package.
+OLD_APP_ID := io.github.childtimekeeper.ChildTimeKeeper
 MANIFEST   := packaging/flatpak/$(APP_ID).yml
 PREFIX     ?= /usr/local
 SYSCONFDIR ?= /etc
@@ -24,7 +27,7 @@ help:
 	@echo "  make flatpak        build and install the Flatpak for the current user"
 	@echo "  make flatpak-bundle build child-time-keeper.flatpak (single-file installer)"
 	@echo "  make flatpark-payload  build the tree FlatPark repackages (child-time-keeper-*-flatpark-*.tar.xz)"
-	@echo "  make flatpark-registry the folder for registry/$(APP_ID) in a flatpark/flatpark PR (PAYLOAD_URL=...)"
+	@echo "  make flatpark-registry the folder for registry/$(OLD_APP_ID) in a flatpark/flatpark PR (PAYLOAD_URL=...)"
 	@echo "  make site           build the Hugo site into website/public (needs ./repo)"
 	@echo "  make site-serve     preview the Hugo site at http://localhost:1313/"
 	@echo "  make icons          render the website's favicons from the app icon (rsvg-convert)"
@@ -80,10 +83,10 @@ flatpak-bundle: flatpak
 flatpark-payload:
 	$(UV) run --frozen python tools/flatpark_payload.py
 
-# The folder to submit as registry/$(APP_ID) in a flatpark/flatpark PR, pinned
+# The folder to submit as registry/$(OLD_APP_ID) in a flatpark/flatpark PR, pinned
 # to the tree on the GitHub release of the current version (PAYLOAD_URL can
 # point elsewhere, for example file:// to test before the release exists).
-FLATPARK_DIR = build-flatpark/registry/$(APP_ID)
+FLATPARK_DIR = build-flatpark/registry/$(OLD_APP_ID)
 VERSION      = $$(sed -n 's/^__version__ = "\(.*\)"/\1/p' child_time_keeper/__init__.py)
 PAYLOAD_URL ?= https://github.com/niccokunzmann/restricted-screen-time/releases/download/v$(VERSION)/child-time-keeper-$(VERSION)-flatpark-x86_64.tar.xz
 
@@ -91,12 +94,15 @@ flatpark-registry:
 	rm -rf $(FLATPARK_DIR) && mkdir -p $(FLATPARK_DIR)
 	curl -fsSL -o build-flatpark/published.tar.xz "$(PAYLOAD_URL)"
 	cp packaging/flatpark/flatpark.yml packaging/flatpark/apply_extra.sh packaging/flatpark/child-time-keeper-wrapper \
-		packaging/flatpark/resolve-update.sh packaging/linux/$(APP_ID).desktop packaging/linux/$(APP_ID).svg $(FLATPARK_DIR)/
-	python3 tools/flatpark_metainfo.py packaging/linux/$(APP_ID).metainfo.xml $(FLATPARK_DIR)/$(APP_ID).metainfo.xml
+		packaging/flatpark/resolve-update.sh $(FLATPARK_DIR)/
+	cp packaging/linux/$(APP_ID).svg $(FLATPARK_DIR)/$(OLD_APP_ID).svg
+	sed "s/$(APP_ID)/$(OLD_APP_ID)/g" packaging/linux/$(APP_ID).desktop > $(FLATPARK_DIR)/$(OLD_APP_ID).desktop
+	sed "s/$(APP_ID)/$(OLD_APP_ID)/g" packaging/linux/$(APP_ID).metainfo.xml > build-flatpark/metainfo.xml
+	python3 tools/flatpark_metainfo.py build-flatpark/metainfo.xml $(FLATPARK_DIR)/$(OLD_APP_ID).metainfo.xml
 	sed -e "s|@URL@|$(PAYLOAD_URL)|" \
 		-e "s|@SHA256@|$$(sha256sum build-flatpark/published.tar.xz | cut -d' ' -f1)|" \
 		-e "s|@SIZE@|$$(stat -c %s build-flatpark/published.tar.xz)|" \
-		packaging/flatpark/$(APP_ID).yml > $(FLATPARK_DIR)/$(APP_ID).yml
+		packaging/flatpark/$(OLD_APP_ID).yml > $(FLATPARK_DIR)/$(OLD_APP_ID).yml
 	@echo $(FLATPARK_DIR)
 
 flatpak-run:
@@ -137,6 +143,9 @@ install:
 	find $(APPDIR)/child_time_keeper -name __pycache__ -prune -exec rm -rf {} +
 	chmod -R a+rX $(APPDIR)
 	install -Dm755 packaging/linux/child-time-keeper.sh $(PREFIX)/bin/child-time-keeper
+	rm -f $(PREFIX)/share/applications/$(OLD_APP_ID).desktop \
+		$(PREFIX)/share/icons/hicolor/scalable/apps/$(OLD_APP_ID).svg \
+		$(SYSCONFDIR)/xdg/autostart/$(OLD_APP_ID).desktop
 	install -Dm644 packaging/linux/$(APP_ID).desktop -t $(PREFIX)/share/applications
 	install -Dm644 packaging/linux/$(APP_ID).svg -t $(PREFIX)/share/icons/hicolor/scalable/apps
 	install -Dm644 packaging/linux/$(APP_ID).desktop $(SYSCONFDIR)/xdg/autostart/$(APP_ID).desktop
@@ -149,7 +158,10 @@ uninstall:
 	rm -f $(PREFIX)/bin/child-time-keeper \
 		$(PREFIX)/share/applications/$(APP_ID).desktop \
 		$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP_ID).svg \
-		$(SYSCONFDIR)/xdg/autostart/$(APP_ID).desktop
+		$(SYSCONFDIR)/xdg/autostart/$(APP_ID).desktop \
+		$(PREFIX)/share/applications/$(OLD_APP_ID).desktop \
+		$(PREFIX)/share/icons/hicolor/scalable/apps/$(OLD_APP_ID).svg \
+		$(SYSCONFDIR)/xdg/autostart/$(OLD_APP_ID).desktop
 
 clean:
 	rm -rf build-dir .flatpak-builder repo dist build child-time-keeper.flatpak \

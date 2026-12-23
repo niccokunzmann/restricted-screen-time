@@ -1,0 +1,10 @@
+[Flatpak Ref]
+Name={{ site.Params.oldAppId }}
+Branch=stable
+Title={{ site.Title }}
+Url={{ "repo/" | absURL }}
+SuggestRemoteName={{ site.Params.remoteName }}
+RuntimeRepo={{ site.Params.flathubRepo }}
+IsRuntime=false
+{{ with hugo.Data.release.gpg_key }}GPGKey={{ . }}
+{{ end -}}

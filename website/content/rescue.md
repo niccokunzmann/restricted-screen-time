@@ -17,20 +17,23 @@ settings.
 The app runs as the logged-in user, so you can stop it from a text console of
 the same user.
 
+First installed before version 0.1.38? Then the app is still called `io.github.childtimekeeper.ChildTimeKeeper`: use that
+name in the commands below. `flatpak list --app` shows which one you have.
+
 1. Press **Ctrl + Alt + F2**. A black screen with a text login appears. If it
    doesn't, try **F3** to **F6**.
 2. Log in with the user name and password of the account that the app blocks.
 3. Stop the app for now. It starts again at the next login:
 
    ```
-   flatpak kill io.github.childtimekeeper.ChildTimeKeeper
+   flatpak kill io.github.niccokunzmann.ChildTimeKeeper
    ```
 
    Or remove the app completely:
 
    ```
-   flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper
-   rm ~/.config/autostart/io.github.childtimekeeper.ChildTimeKeeper.desktop
+   flatpak uninstall --user io.github.niccokunzmann.ChildTimeKeeper
+   rm ~/.config/autostart/io.github.niccokunzmann.ChildTimeKeeper.desktop
    ```
 
    Uninstalling keeps the settings, so installing the app again brings them
@@ -39,7 +42,7 @@ the same user.
    computers it is **F7** or **F2**: try them in turn.
 
 If the app was installed without `--user` (for all users), leave out `--user`
-and run `sudo flatpak uninstall io.github.childtimekeeper.ChildTimeKeeper`.
+and run `sudo flatpak uninstall io.github.niccokunzmann.ChildTimeKeeper`.
 
 ## Windows
 
@@ -69,19 +72,19 @@ follows.
 In a terminal, or on the text console (see [Linux](#linux) above):
 
 ```
-flatpak kill io.github.childtimekeeper.ChildTimeKeeper
-flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset
+flatpak kill io.github.niccokunzmann.ChildTimeKeeper
+flatpak run io.github.niccokunzmann.ChildTimeKeeper --reset
 ```
 
 It asks you to type `reset` before it deletes anything. Then start the app
 again from the app menu, or log in again.
 
-The same by hand: `rm -r ~/.var/app/io.github.childtimekeeper.ChildTimeKeeper`
+The same by hand: `rm -r ~/.var/app/io.github.niccokunzmann.ChildTimeKeeper`
 deletes the settings folder. To uninstall the app and delete its settings in
 one step instead:
 
 ```
-flatpak uninstall --user --delete-data io.github.childtimekeeper.ChildTimeKeeper
+flatpak uninstall --user --delete-data io.github.niccokunzmann.ChildTimeKeeper
 ```
 
 Installed without Flatpak (`make install`)? Run `child-time-keeper --reset`.
@@ -111,7 +114,7 @@ the child, or use a password only the parents know.
    and what the app knows about this computer, but no authenticator keys.
    If the app does not start, create it in a terminal:
    ```
-   flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report > report.txt
+   flatpak run io.github.niccokunzmann.ChildTimeKeeper --debug-report > report.txt
    ```
 2. Choose **Report a problem** in the settings, or open a
    [new issue on GitHub](https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose),

@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .autostart import in_flatpak
-from .config import APP_ID
+from .config import app_id
 from .i18n import _
 
 log = logging.getLogger(__name__)
@@ -173,7 +173,7 @@ def _host_update(timeout: float) -> Result | None:
     where = installation()
     try:
         done = _host(
-            ["flatpak", "update", "--noninteractive", "-y", where, APP_ID], timeout
+            ["flatpak", "update", "--noninteractive", "-y", where, app_id()], timeout
         )
         if done.returncode:
             reason = (done.stderr or done.stdout).strip().splitlines()
@@ -188,7 +188,7 @@ def _host_update(timeout: float) -> Result | None:
                 _("The update failed: {reason}").format(reason=reason),
                 failed=True,
             )
-        commit = _host(["flatpak", "info", where, "--show-commit", APP_ID], 60)
+        commit = _host(["flatpak", "info", where, "--show-commit", app_id()], 60)
     except (OSError, subprocess.SubprocessError) as exc:
         log.warning("flatpak update on the computer failed: %s", exc)
         return None
@@ -306,7 +306,7 @@ def _host_restart() -> bool:
     try:
         # Fixed command line of this module.
         subprocess.Popen(  # noqa: S603
-            ["flatpak-spawn", "--host", *env, "flatpak", "run", APP_ID],  # noqa: S607
+            ["flatpak-spawn", "--host", *env, "flatpak", "run", app_id()],  # noqa: S607
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

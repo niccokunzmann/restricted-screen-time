@@ -15,7 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .config import APP_ID, APP_NAME
+from .config import APP_IDS, APP_NAME, app_id
 
 log = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ def in_flatpak() -> bool:
 
 def launch_command() -> list[str]:
     if in_flatpak():
-        return ["flatpak", "run", os.environ.get("FLATPAK_ID", APP_ID)]
+        return ["flatpak", "run", app_id()]
     if getattr(sys, "frozen", False):  # PyInstaller build
         return [sys.executable]
     exe = shutil.which("child-time-keeper")
@@ -38,20 +38,38 @@ def launch_command() -> list[str]:
     return [python, "-m", "child_time_keeper"]
 
 
+def _system_entry() -> bool:
+    """``make install`` put an entry in /etc/xdg/autostart (any app ID)."""
+    return not in_flatpak() and any(
+        Path(f"/etc/xdg/autostart/{i}.desktop").exists() for i in APP_IDS
+    )
+
+
+def _old_entries(folder: Path, suffix: str) -> None:
+    """Without Flatpak there is one app: remove what an older version wrote
+    under the other app ID. (In Flatpak, it belongs to the other installation.)"""
+    if in_flatpak():
+        return
+    for other in APP_IDS:
+        if other != app_id():
+            (folder / f"{other}{suffix}").unlink(missing_ok=True)
+
+
 def _linux() -> Path | None:
-    if Path(f"/etc/xdg/autostart/{APP_ID}.desktop").exists() and not in_flatpak():
+    if _system_entry():
         return None
     # HOME is the real home directory, also inside Flatpak
     # (permission: --filesystem=xdg-config/autostart:create)
-    target = Path.home() / ".config" / "autostart" / f"{APP_ID}.desktop"
+    target = Path.home() / ".config" / "autostart" / f"{app_id()}.desktop"
     target.parent.mkdir(parents=True, exist_ok=True)
+    _old_entries(target.parent, ".desktop")
     cmd = " ".join(shlex.quote(c) for c in launch_command())
     target.write_text(
         "[Desktop Entry]\n"
         "Type=Application\n"
         f"Name={APP_NAME}\n"
         f"Exec={cmd}\n"
-        f"Icon={APP_ID}\n"
+        f"Icon={app_id()}\n"
         "X-GNOME-Autostart-enabled=true\n"
         "X-GNOME-Autostart-Delay=2\n"
         "X-KDE-autostart-after=panel\n"
@@ -78,12 +96,13 @@ def _windows() -> str:
 
 
 def _macos() -> Path:
-    target = Path.home() / "Library" / "LaunchAgents" / f"{APP_ID}.plist"
+    target = Path.home() / "Library" / "LaunchAgents" / f"{app_id()}.plist"
     target.parent.mkdir(parents=True, exist_ok=True)
+    _old_entries(target.parent, ".plist")
     with target.open("wb") as fh:
         plistlib.dump(
             {
-                "Label": APP_ID,
+                "Label": app_id(),
                 "ProgramArguments": launch_command(),
                 "RunAtLoad": True,
                 "KeepAlive": False,
@@ -94,8 +113,9 @@ def _macos() -> Path:
 
 
 def _linux_remove() -> Path | None:
-    target = Path.home() / ".config" / "autostart" / f"{APP_ID}.desktop"
-    if Path(f"/etc/xdg/autostart/{APP_ID}.desktop").exists() and not in_flatpak():
+    target = Path.home() / ".config" / "autostart" / f"{app_id()}.desktop"
+    _old_entries(target.parent, ".desktop")
+    if _system_entry():
         # A system-wide entry: switch it off for this account only.
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
@@ -127,7 +147,8 @@ def _windows_remove() -> str | None:
 
 
 def _macos_remove() -> Path | None:
-    target = Path.home() / "Library" / "LaunchAgents" / f"{APP_ID}.plist"
+    target = Path.home() / "Library" / "LaunchAgents" / f"{app_id()}.plist"
+    _old_entries(target.parent, ".plist")
     if target.exists():
         target.unlink()
         return target

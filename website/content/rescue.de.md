@@ -18,6 +18,9 @@ in den Einstellungen **App beenden (bis zur nächsten Anmeldung)**.
 Die App läuft als der angemeldete Benutzer. Sie können sie daher von einer
 Textkonsole desselben Benutzers aus beenden.
 
+Zuerst vor Version 0.1.38 installiert? Dann heißt die App weiterhin `io.github.childtimekeeper.ChildTimeKeeper`: Verwenden Sie
+diesen Namen in den Befehlen unten. `flatpak list --app` zeigt, welche Sie haben.
+
 1. Drücken Sie **Ctrl + Alt + F2**. Ein schwarzer Bildschirm mit einer
    Text-Anmeldung erscheint. Wenn nicht, versuchen Sie **F3** bis **F6**.
 2. Melden Sie sich mit dem Benutzernamen und Passwort des Kontos an, das die
@@ -25,14 +28,14 @@ Textkonsole desselben Benutzers aus beenden.
 3. Beenden Sie die App vorerst. Sie startet bei der nächsten Anmeldung wieder:
 
    ```
-   flatpak kill io.github.childtimekeeper.ChildTimeKeeper
+   flatpak kill io.github.niccokunzmann.ChildTimeKeeper
    ```
 
    Oder entfernen Sie die App vollständig:
 
    ```
-   flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper
-   rm ~/.config/autostart/io.github.childtimekeeper.ChildTimeKeeper.desktop
+   flatpak uninstall --user io.github.niccokunzmann.ChildTimeKeeper
+   rm ~/.config/autostart/io.github.niccokunzmann.ChildTimeKeeper.desktop
    ```
 
    Beim Deinstallieren bleiben die Einstellungen erhalten. Wenn Sie die App
@@ -44,7 +47,7 @@ Textkonsole desselben Benutzers aus beenden.
 
 Wenn die App ohne `--user` (für alle Benutzer) installiert wurde, lassen Sie
 `--user` weg und führen Sie
-`sudo flatpak uninstall io.github.childtimekeeper.ChildTimeKeeper` aus.
+`sudo flatpak uninstall io.github.niccokunzmann.ChildTimeKeeper` aus.
 
 ## Windows {#windows}
 
@@ -77,20 +80,20 @@ ihn löschen Sie die Einstellungen wie folgt.
 In einem Terminal oder auf der Textkonsole (siehe [Linux](#linux) oben):
 
 ```
-flatpak kill io.github.childtimekeeper.ChildTimeKeeper
-flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset
+flatpak kill io.github.niccokunzmann.ChildTimeKeeper
+flatpak run io.github.niccokunzmann.ChildTimeKeeper --reset
 ```
 
 Bevor etwas gelöscht wird, werden Sie gebeten, `reset` einzugeben. Starten Sie
 die App danach wieder aus dem App-Menü, oder melden Sie sich neu an.
 
 Dasselbe von Hand:
-`rm -r ~/.var/app/io.github.childtimekeeper.ChildTimeKeeper` löscht den
+`rm -r ~/.var/app/io.github.niccokunzmann.ChildTimeKeeper` löscht den
 Ordner mit den Einstellungen. Um stattdessen die App zu deinstallieren und ihre
 Einstellungen in einem Schritt zu löschen:
 
 ```
-flatpak uninstall --user --delete-data io.github.childtimekeeper.ChildTimeKeeper
+flatpak uninstall --user --delete-data io.github.niccokunzmann.ChildTimeKeeper
 ```
 
 Ohne Flatpak installiert (`make install`)? Führen Sie
@@ -124,7 +127,7 @@ Kind fern, oder verwenden Sie ein Passwort, das nur die Eltern kennen.
    die App über diesen Computer weiß, aber keine Authenticator-Schlüssel.
    Wenn die App nicht startet, erstellen Sie ihn in einem Terminal:
    ```
-   flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report > report.txt
+   flatpak run io.github.niccokunzmann.ChildTimeKeeper --debug-report > report.txt
    ```
 2. Wählen Sie in den Einstellungen **Problem melden**, oder eröffnen Sie ein
    [neues Issue auf GitHub](https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose),

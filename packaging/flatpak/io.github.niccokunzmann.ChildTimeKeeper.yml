@@ -1,0 +1,95 @@
+app-id: io.github.niccokunzmann.ChildTimeKeeper
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: child-time-keeper
+finish-args:
+  # Kivy/SDL2 window. X11 (also via XWayland) is used because only X11 lets an
+  # app keep itself fullscreen and on top; native Wayland forbids that.
+  - --socket=x11
+  - --share=ipc
+  # Only so the network monitor portal answers: updates wait for an internet
+  # connection that is not mobile data. (Flatpak downloads the update.)
+  - --share=network
+  - --device=dri
+  # Voice messages: recording and playback
+  - --socket=pulseaudio
+  # Lock screen / standby / log out / restart / shutdown via systemd-logind
+  - --system-talk-name=org.freedesktop.login1
+  # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  # Standby / log out / restart / shutdown through the desktop when
+  # systemd-logind refuses the sandbox (GNOME, KDE, Xfce)
+  - --talk-name=org.gnome.SessionManager
+  - --talk-name=org.kde.Shutdown
+  - --talk-name=org.kde.ksmserver
+  - --talk-name=org.xfce.SessionManager
+  - --talk-name=org.freedesktop.PowerManagement
+  # Last resort: systemctl / loginctl on the computer itself (flatpak-spawn
+  # --host), for systems that refuse D-Bus calls from sandboxed apps, for
+  # example Ubuntu's AppArmor rules. This lets the app run commands outside
+  # its sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+  # Icon in the system tray (StatusNotifierItem)
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Export and import the settings file (to use them on another computer)
+  - --filesystem=xdg-download
+  # Register itself to start at login (~/.config/autostart)
+  - --filesystem=xdg-config/autostart:create
+modules:
+  - name: portaudio
+    config-opts:
+      - --disable-static
+      - --without-jack
+      - --without-oss
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - '*.la'
+    sources:
+      - type: archive
+        url: https://github.com/PortAudio/portaudio/archive/refs/tags/v19.7.0.tar.gz
+        sha256: 5af29ba58bbdbb7bbcefaaecc77ec8fc413f0db6f4c4e286c40c3e1b83174fa0
+
+  # Multitouch input: Kivy loads libmtdev.so.1 at start and logs an error
+  # without it. The runtime does not have it.
+  - name: mtdev
+    config-opts:
+      - --disable-static
+    cleanup:
+      - /bin
+      - /include
+      - /lib/pkgconfig
+      - '*.la'
+    sources:
+      - type: archive
+        url: https://bitmath.org/code/mtdev/mtdev-1.1.7.tar.bz2
+        sha256: a107adad2101fecac54ac7f9f0e0a0dd155d954193da55c2340c97f2ff1d814e
+
+  # Generated from uv.lock by tools/gen_flatpak_deps.py (make flatpak-deps)
+  - python3-deps.json
+
+  - name: child-time-keeper
+    buildsystem: simple
+    build-commands:
+      - mkdir -p ${FLATPAK_DEST}/share/child-time-keeper
+      - cp -r child_time_keeper ${FLATPAK_DEST}/share/child-time-keeper/
+      - install -Dm755 packaging/linux/child-time-keeper.sh ${FLATPAK_DEST}/bin/child-time-keeper
+      # The files are named after the official ID. The same build also makes
+      # the app under its old ID: packaging/flatpak/io.github.childtimekeeper.ChildTimeKeeper.yml
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - sed -i "s/io\.github\.niccokunzmann\.ChildTimeKeeper/${FLATPAK_ID}/g" ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .venv
+          - .flatpak-builder
+          - build-dir
+          - repo
+          - site
+          - dist
+          - build-flatpark

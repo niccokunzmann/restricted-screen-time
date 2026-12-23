@@ -16,7 +16,7 @@ import sys
 import threading
 from typing import TYPE_CHECKING
 
-from .config import APP_ID, APP_NAME
+from .config import APP_NAME, app_id
 from .i18n import _
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 ICON_SIZES = (22, 32, 48, 64)
 
 # ---------------------------------------------------------------- icon
-# The shapes of packaging/linux/io.github.childtimekeeper.ChildTimeKeeper.svg
+# The shapes of packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.svg
 # in its 128 x 128 box.
 DARK = (0x1B, 0x1D, 0x24)
 BLUE = (0x33, 0x8C, 0xF2)
@@ -142,7 +142,7 @@ def item_properties() -> dict[str, tuple[str, object]]:
         "Id": ("s", "child-time-keeper"),
         "Title": ("s", APP_NAME),
         "Status": ("s", "Active"),
-        "IconName": ("s", APP_ID),
+        "IconName": ("s", app_id()),
         "IconPixmap": ("a(iiay)", pixmaps),
         "ToolTip": ("(sa(iiay)ss)", ("", [], APP_NAME, _("Click to open"))),
         "ItemIsMenu": ("b", False),

@@ -35,6 +35,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+# FlatPark packages the app under its old ID.
 APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
 MANIFEST = ROOT / "packaging" / "flatpak" / f"{APP_ID}.yml"
 PREFIX = "/app/extra/child-time-keeper"

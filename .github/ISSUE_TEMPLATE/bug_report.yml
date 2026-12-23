@@ -68,7 +68,7 @@ body:
         The file is saved in your Downloads folder. Drag it into this field.
 
         If the app does not start, create the report in a terminal instead:
-        `flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report > report.txt`
+        `flatpak run io.github.niccokunzmann.ChildTimeKeeper --debug-report > report.txt`
 
         The report has no authenticator keys, but it does show the laptop name,
         the session names and the user name in folder paths.

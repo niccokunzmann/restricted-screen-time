@@ -92,7 +92,7 @@ def test_every_dbus_way_is_allowed_by_the_flatpak_manifest():
 
     manifest = (
         Path(__file__).parent.parent
-        / "packaging/flatpak/io.github.childtimekeeper.ChildTimeKeeper.yml"
+        / "packaging/flatpak/io.github.niccokunzmann.ChildTimeKeeper.yml"
     ).read_text()
     for action, ways in sa.LINUX.items():
         for way in ways:
@@ -104,7 +104,7 @@ def test_every_dbus_way_is_allowed_by_the_flatpak_manifest():
 
 def test_commands_run_on_the_host_in_flatpak(linux, monkeypatch):
     ran = []
-    monkeypatch.setenv("FLATPAK_ID", "io.github.childtimekeeper.ChildTimeKeeper")
+    monkeypatch.setenv("FLATPAK_ID", "io.github.niccokunzmann.ChildTimeKeeper")
     monkeypatch.setattr(sa, "_run", lambda cmd: ran.append(cmd) or False)
     refuse_with(monkeypatch, DBusError("org.freedesktop.DBus.Error.AccessDenied", "no"))
     assert not sa.perform("suspend")

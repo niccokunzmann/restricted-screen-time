@@ -133,14 +133,19 @@ Install page: <https://child-time-keeper.quelltext.eu/>
 
 ```sh
 flatpak remote-add --user --if-not-exists child-time-keeper https://child-time-keeper.quelltext.eu/child-time-keeper.flatpakrepo
-flatpak install --user child-time-keeper io.github.childtimekeeper.ChildTimeKeeper
+flatpak install --user child-time-keeper io.github.niccokunzmann.ChildTimeKeeper
 ```
 
 Or in one command:
 
 ```sh
-flatpak install --user https://child-time-keeper.quelltext.eu/io.github.childtimekeeper.ChildTimeKeeper.flatpakref
+flatpak install --user https://child-time-keeper.quelltext.eu/io.github.niccokunzmann.ChildTimeKeeper.flatpakref
 ```
+
+Installations from before 0.1.38 have the app ID `io.github.childtimekeeper.ChildTimeKeeper`. The repository still
+publishes the app under that ID, so they keep updating and keep their
+settings; use `io.github.childtimekeeper.ChildTimeKeeper` instead in the commands below. A new
+installation of the new ID has its own settings (`~/.var/app/<id>`).
 
 Start it once from the app menu. It then registers itself in
 `~/.config/autostart` and starts at every login. A Flatpak can't run install
@@ -323,7 +328,7 @@ Tests run on every push. Everything else happens only for version tags:
 
 1. Set the new version in `child_time_keeper/__init__.py` (`pyproject.toml`
    reads it from there) and add a `<release>` entry to
-   `packaging/linux/io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml`.
+   `packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml`.
    CI checks that both match the tag.
 2. `git tag v0.2.0 && git push origin v0.2.0`
 
@@ -398,8 +403,8 @@ translation or a translation loses a `{placeholder}`.
 Locked out (phone lost, codes don't work)? The website's
 [rescue page](https://child-time-keeper.quelltext.eu/rescue/)
 explains it step by step. On Linux: Ctrl + Alt + F2, log in as the blocked
-user, then `flatpak kill io.github.childtimekeeper.ChildTimeKeeper` (until the
-next login) or `flatpak uninstall --user io.github.childtimekeeper.ChildTimeKeeper`.
+user, then `flatpak kill io.github.niccokunzmann.ChildTimeKeeper` (until the
+next login) or `flatpak uninstall --user io.github.niccokunzmann.ChildTimeKeeper`.
 
 
 **Reset:** Settings → **Reset app...** → **Reset now** deletes all settings,
@@ -407,12 +412,12 @@ voice messages and the remaining time and starts the first setup again. In
 a terminal, with the app stopped:
 
 ```sh
-flatpak kill io.github.childtimekeeper.ChildTimeKeeper
-flatpak run io.github.childtimekeeper.ChildTimeKeeper --reset   # asks first; --yes doesn't
+flatpak kill io.github.niccokunzmann.ChildTimeKeeper
+flatpak run io.github.niccokunzmann.ChildTimeKeeper --reset   # asks first; --yes doesn't
 ```
 
 Uninstalling does not reset the app: Flatpak keeps the settings in
-`~/.var/app/io.github.childtimekeeper.ChildTimeKeeper` unless you uninstall
+`~/.var/app/io.github.niccokunzmann.ChildTimeKeeper` unless you uninstall
 with `--delete-data` (see the rescue page).
 
 ## Limitations
@@ -433,7 +438,7 @@ with `--delete-data` (see the rescue page).
 In the settings, **Report a problem → Save debug report** saves a text file in
 Downloads with the app's log and what the app knows about this computer (no
 authenticator keys). Without the app window:
-`flatpak run io.github.childtimekeeper.ChildTimeKeeper --debug-report`.
+`flatpak run io.github.niccokunzmann.ChildTimeKeeper --debug-report`.
 Attach it to a [new issue](https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose).
 
 When a standby, shutdown or restart is refused, the log names the reason and

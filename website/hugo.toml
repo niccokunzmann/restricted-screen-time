@@ -9,7 +9,9 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap", "404"]
 enableRobotsTXT = false
 
 [params]
-  appId = "io.github.childtimekeeper.ChildTimeKeeper"
+  appId = "io.github.niccokunzmann.ChildTimeKeeper"
+  # Still in the repository for installations from before 0.1.38.
+  oldAppId = "io.github.childtimekeeper.ChildTimeKeeper"
   remoteName = "child-time-keeper"
   flathubRepo = "https://dl.flathub.org/repo/flathub.flatpakrepo"
   source = "https://github.com/niccokunzmann/restricted-screen-time"
@@ -52,12 +54,18 @@ enableRobotsTXT = false
   notAlternative = true
 [outputFormats.flatpakref]
   mediaType = "application/vnd.flatpak.ref"
+  baseName = "io.github.niccokunzmann.ChildTimeKeeper"
+  isPlainText = true
+  notAlternative = true
+# The old ID's file, so links to it keep working.
+[outputFormats.oldflatpakref]
+  mediaType = "application/vnd.flatpak.ref"
   baseName = "io.github.childtimekeeper.ChildTimeKeeper"
   isPlainText = true
   notAlternative = true
 
 [outputs]
-  home = ["html", "flatpakrepo", "flatpakref"]
+  home = ["html", "flatpakrepo", "flatpakref", "oldflatpakref"]
 
 # Build outputs (OSTree repo and release data) are written to
 # generated/ by packaging/pages/prepare_site.py and mounted into the site.
@@ -68,7 +76,7 @@ enableRobotsTXT = false
   source = "generated/static"
   target = "static"
 [[module.mounts]]
-  source = "../packaging/linux/io.github.childtimekeeper.ChildTimeKeeper.svg"
+  source = "../packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.svg"
   target = "static/icon.svg"
 [[module.mounts]]
   source = "data"

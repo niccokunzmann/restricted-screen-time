@@ -27,7 +27,20 @@ from pydantic import ValidationError as PydanticValidationError
 
 from .i18n import _
 
-APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
+# The official app ID. Flatpak installations from before 0.1.38 run under
+# LEGACY_APP_ID, which the repository still publishes, so they keep updating.
+APP_ID = "io.github.niccokunzmann.ChildTimeKeeper"
+LEGACY_APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
+APP_IDS = (APP_ID, LEGACY_APP_ID)
+
+
+def app_id() -> str:
+    """The ID this app runs under: an old Flatpak installation keeps its ID for
+    its updates, restarts, icon and start at login."""
+    running = os.environ.get("FLATPAK_ID", "")
+    return running if running in APP_IDS else APP_ID
+
+
 APP_NAME = "Child Time Keeper"
 WEBSITE = "https://child-time-keeper.quelltext.eu/"
 ISSUES = "https://github.com/niccokunzmann/restricted-screen-time/issues/new/choose"

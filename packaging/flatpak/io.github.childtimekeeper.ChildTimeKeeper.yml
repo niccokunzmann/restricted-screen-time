@@ -1,3 +1,6 @@
+# The app under its old ID, for installations from before 0.1.38: they keep
+# updating from the same repository. This file is io.github.niccokunzmann.ChildTimeKeeper.yml with
+# only the app-id changed (tests/test_app_ids.py checks it).
 app-id: io.github.childtimekeeper.ChildTimeKeeper
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
@@ -76,9 +79,12 @@ modules:
       - mkdir -p ${FLATPAK_DEST}/share/child-time-keeper
       - cp -r child_time_keeper ${FLATPAK_DEST}/share/child-time-keeper/
       - install -Dm755 packaging/linux/child-time-keeper.sh ${FLATPAK_DEST}/bin/child-time-keeper
-      - install -Dm644 packaging/linux/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
-      - install -Dm644 packaging/linux/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
-      - install -Dm644 packaging/linux/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
+      # The files are named after the official ID. The same build also makes
+      # the app under its old ID: packaging/flatpak/io.github.childtimekeeper.ChildTimeKeeper.yml
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 packaging/linux/io.github.niccokunzmann.ChildTimeKeeper.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - sed -i "s/io\.github\.niccokunzmann\.ChildTimeKeeper/${FLATPAK_ID}/g" ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
     sources:
       - type: dir
         path: ../..

@@ -10,8 +10,6 @@ import signal
 import sys
 from pathlib import Path
 
-APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"
-
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     from . import __version__
@@ -42,7 +40,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 def _reset(lock, yes: bool) -> int:
     from filelock import Timeout
 
-    from .config import config_dir
+    from .config import app_id, config_dir
     from .i18n import _
     from .storage import reset_all
 
@@ -54,7 +52,7 @@ def _reset(lock, yes: bool) -> int:
                 "Child Time Keeper is running. Stop it first, then reset:\n"
                 "  {command}\n"
                 "(Without Flatpak, end the child-time-keeper process.)"
-            ).format(command=f"flatpak kill {APP_ID}"),
+            ).format(command=f"flatpak kill {app_id()}"),
             file=sys.stderr,
         )
         return 1

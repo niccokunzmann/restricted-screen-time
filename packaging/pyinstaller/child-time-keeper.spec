@@ -56,7 +56,7 @@ if sys.platform == "darwin":
     app = BUNDLE(coll, name="Child Time Keeper.app",
                  icon=icon if os.path.exists(icon) else None,
                  version=__version__,
-                 bundle_identifier="io.github.childtimekeeper.ChildTimeKeeper",
+                 bundle_identifier="io.github.niccokunzmann.ChildTimeKeeper",
                  info_plist={
                      "CFBundleDisplayName": "Child Time Keeper",
                      "CFBundleShortVersionString": __version__,
