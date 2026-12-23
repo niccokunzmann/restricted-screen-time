@@ -27,7 +27,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from .i18n import _
 
-# The official app ID. Flatpak installations from before 0.1.38 run under
+# The official app ID. Flatpak installations from before 0.1.39 run under
 # LEGACY_APP_ID, which the repository still publishes, so they keep updating.
 APP_ID = "io.github.niccokunzmann.ChildTimeKeeper"
 LEGACY_APP_ID = "io.github.childtimekeeper.ChildTimeKeeper"

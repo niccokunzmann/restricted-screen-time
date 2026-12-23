@@ -18,7 +18,7 @@ l'écran de blocage, puis mettez le blocage en pause ou choisissez
 L'app tourne sous l'utilisateur connecté : vous pouvez donc l'arrêter depuis
 une console texte du même utilisateur.
 
-Installée pour la première fois avant la version 0.1.38 ? L'app s'appelle toujours `io.github.childtimekeeper.ChildTimeKeeper` : utilisez
+Installée pour la première fois avant la version 0.1.39 ? L'app s'appelle toujours `io.github.childtimekeeper.ChildTimeKeeper` : utilisez
 ce nom dans les commandes ci-dessous. `flatpak list --app` indique laquelle vous avez.
 
 1. Appuyez sur **Ctrl + Alt + F2**. Un écran noir avec une connexion en mode

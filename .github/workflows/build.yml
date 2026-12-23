@@ -24,7 +24,7 @@ concurrency:
 env:
   APP_ID: io.github.niccokunzmann.ChildTimeKeeper
   # The old ID, still built into the same repository: installations from
-  # before 0.1.38 keep updating under it. FlatPark's package also has it.
+  # before 0.1.39 keep updating under it. FlatPark's package also has it.
   OLD_APP_ID: io.github.childtimekeeper.ChildTimeKeeper
   IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
 

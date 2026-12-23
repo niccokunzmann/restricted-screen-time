@@ -10,7 +10,7 @@ enableRobotsTXT = false
 
 [params]
   appId = "io.github.niccokunzmann.ChildTimeKeeper"
-  # Still in the repository for installations from before 0.1.38.
+  # Still in the repository for installations from before 0.1.39.
   oldAppId = "io.github.childtimekeeper.ChildTimeKeeper"
   remoteName = "child-time-keeper"
   flathubRepo = "https://dl.flathub.org/repo/flathub.flatpakrepo"

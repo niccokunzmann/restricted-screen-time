@@ -1,5 +1,5 @@
 APP_ID     := io.github.niccokunzmann.ChildTimeKeeper
-# The old ID: still published for installations from before 0.1.38, and the ID
+# The old ID: still published for installations from before 0.1.39, and the ID
 # of the FlatPark package.
 OLD_APP_ID := io.github.childtimekeeper.ChildTimeKeeper
 MANIFEST   := packaging/flatpak/$(APP_ID).yml

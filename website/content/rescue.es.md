@@ -18,7 +18,7 @@ próximo inicio de sesión)** en los ajustes.
 La app se ejecuta como el usuario que ha iniciado sesión, así que puedes
 detenerla desde una consola de texto del mismo usuario.
 
-¿Instalada por primera vez antes de la versión 0.1.38? Entonces la app se sigue llamando `io.github.childtimekeeper.ChildTimeKeeper`: usa
+¿Instalada por primera vez antes de la versión 0.1.39? Entonces la app se sigue llamando `io.github.childtimekeeper.ChildTimeKeeper`: usa
 ese nombre en los comandos de abajo. `flatpak list --app` muestra cuál tienes.
 
 1. Pulsa **Ctrl + Alt + F2**. Aparece una pantalla negra con un inicio de

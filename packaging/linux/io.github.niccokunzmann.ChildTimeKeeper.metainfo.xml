@@ -74,6 +74,14 @@
   <launchable type="desktop-id">io.github.niccokunzmann.ChildTimeKeeper.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.39" date="2026-12-23">
+      <description>
+        <p>The app has a new official ID, io.github.niccokunzmann.ChildTimeKeeper. Installations under the old ID keep receiving updates.</p>
+        <p xml:lang="de">Die App hat eine neue offizielle ID, io.github.niccokunzmann.ChildTimeKeeper. Installationen mit der alten ID erhalten weiterhin Updates.</p>
+        <p xml:lang="es">La aplicación tiene un nuevo ID oficial, io.github.niccokunzmann.ChildTimeKeeper. Las instalaciones con el ID antiguo siguen recibiendo actualizaciones.</p>
+        <p xml:lang="fr">L’application a un nouvel identifiant officiel, io.github.niccokunzmann.ChildTimeKeeper. Les installations sous l’ancien identifiant continuent de recevoir les mises à jour.</p>
+      </description>
+    </release>
     <release version="0.1.38" date="2026-12-23">
       <description>
         <p>The app keeps running: a small watcher starts it again after a crash or when the memory was full, and a full disk no longer stops it.</p>

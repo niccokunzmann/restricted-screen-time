@@ -18,7 +18,7 @@ in den Einstellungen **App beenden (bis zur nächsten Anmeldung)**.
 Die App läuft als der angemeldete Benutzer. Sie können sie daher von einer
 Textkonsole desselben Benutzers aus beenden.
 
-Zuerst vor Version 0.1.38 installiert? Dann heißt die App weiterhin `io.github.childtimekeeper.ChildTimeKeeper`: Verwenden Sie
+Zuerst vor Version 0.1.39 installiert? Dann heißt die App weiterhin `io.github.childtimekeeper.ChildTimeKeeper`: Verwenden Sie
 diesen Namen in den Befehlen unten. `flatpak list --app` zeigt, welche Sie haben.
 
 1. Drücken Sie **Ctrl + Alt + F2**. Ein schwarzer Bildschirm mit einer

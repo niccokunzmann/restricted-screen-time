@@ -17,7 +17,7 @@ settings.
 The app runs as the logged-in user, so you can stop it from a text console of
 the same user.
 
-First installed before version 0.1.38? Then the app is still called `io.github.childtimekeeper.ChildTimeKeeper`: use that
+First installed before version 0.1.39? Then the app is still called `io.github.childtimekeeper.ChildTimeKeeper`: use that
 name in the commands below. `flatpak list --app` shows which one you have.
 
 1. Press **Ctrl + Alt + F2**. A black screen with a text login appears. If it

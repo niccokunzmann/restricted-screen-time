@@ -1,4 +1,4 @@
-# The app under its old ID, for installations from before 0.1.38: they keep
+# The app under its old ID, for installations from before 0.1.39: they keep
 # updating from the same repository. This file is io.github.niccokunzmann.ChildTimeKeeper.yml with
 # only the app-id changed (tests/test_app_ids.py checks it).
 app-id: io.github.childtimekeeper.ChildTimeKeeper

@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.39](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.39) (2026-12-23)
+
+### New features
+
+- The app's official Flatpak ID is now io.github.niccokunzmann.ChildTimeKeeper (where the repository lives). The repository still publishes the old ID io.github.childtimekeeper.ChildTimeKeeper, so existing installations keep updating with their settings; each installation updates, restarts and starts at login under its own ID. New installations and the website use the new ID; the old .flatpakref keeps working.
+
+
 ## [0.1.38](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.38) (2026-12-23)
 
 ### Bug fixes

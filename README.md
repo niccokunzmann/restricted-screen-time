@@ -142,7 +142,7 @@ Or in one command:
 flatpak install --user https://child-time-keeper.quelltext.eu/io.github.niccokunzmann.ChildTimeKeeper.flatpakref
 ```
 
-Installations from before 0.1.38 have the app ID `io.github.childtimekeeper.ChildTimeKeeper`. The repository still
+Installations from before 0.1.39 have the app ID `io.github.childtimekeeper.ChildTimeKeeper`. The repository still
 publishes the app under that ID, so they keep updating and keep their
 settings; use `io.github.childtimekeeper.ChildTimeKeeper` instead in the commands below. A new
 installation of the new ID has its own settings (`~/.var/app/<id>`).
