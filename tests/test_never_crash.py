@@ -76,7 +76,9 @@ def test_a_full_disk_keeps_the_settings_readable(tmp_path):
 
 
 # ---- the app ------------------------------------------------------------
-app = pytest.importorskip("child_time_keeper.app")
+# Not child_time_keeper.app: importing it opens Kivy's window, which ends the
+# process where there is no display.
+from child_time_keeper import resilience as app  # noqa: E402
 
 
 def full_disk(*_args, **_kw):

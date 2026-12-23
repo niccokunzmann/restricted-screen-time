@@ -7,6 +7,13 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.37](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.37) (2026-12-23)
+
+### Bug fixes
+
+- 0.1.36 was not published: a new test opened Kivy's window and ended the test run on the build machine. This release has all of 0.1.36's changes.
+
+
 ## [0.1.36](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.36) (2026-12-23)
 
 ### New features

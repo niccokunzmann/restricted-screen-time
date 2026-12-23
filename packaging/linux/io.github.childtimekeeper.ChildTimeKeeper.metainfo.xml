@@ -74,6 +74,14 @@
   <launchable type="desktop-id">io.github.childtimekeeper.ChildTimeKeeper.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.37" date="2026-12-23">
+      <description>
+        <p>The app keeps running: a small watcher starts it again after a crash or when the memory was full, and a full disk no longer stops it.</p>
+        <p xml:lang="de">Die App läuft weiter: Ein kleiner Wächter startet sie nach einem Absturz oder bei vollem Arbeitsspeicher neu, und eine volle Festplatte hält sie nicht mehr an.</p>
+        <p xml:lang="es">La aplicación sigue funcionando: un pequeño vigilante la vuelve a iniciar tras un fallo o cuando la memoria está llena, y un disco lleno ya no la detiene.</p>
+        <p xml:lang="fr">L’application continue de fonctionner : un petit surveillant la redémarre après un plantage ou quand la mémoire est pleine, et un disque plein ne l’arrête plus.</p>
+      </description>
+    </release>
     <release version="0.1.36" date="2026-12-23">
       <description>
         <p>The app keeps running: a small watcher starts it again after a crash or when the memory was full, and a full disk no longer stops it.</p>

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import threading
 import time
 import webbrowser
 
 from kivy.app import App
-from kivy.base import ExceptionHandler, ExceptionManager
+from kivy.base import ExceptionManager
 from kivy.clock import Clock, mainthread
 from kivy.core.window import Window
 from kivy.graphics import Color, Rectangle, RoundedRectangle
@@ -30,7 +29,7 @@ from . import (
     diagnostics,
     focus,
     i18n,
-    storage,
+    resilience,
     system_actions,
     theme,
     totp,
@@ -64,6 +63,7 @@ from .controller import BLOCKING, PAUSED, SETUP, UNLOCKED, Controller
 from .i18n import _
 from .icons import Icon
 from .qr import qr_texture
+from .resilience import NOTICE_EVERY, KeepRunning, save_settings, save_state
 from .sleepwatch import SleepWatch
 from .storage import (
     legacy_done,
@@ -92,70 +92,6 @@ from .widgets import (
 )
 
 log = logging.getLogger(__name__)
-
-
-# ---- the app keeps running when something fails -------------------------
-# How often a notice about a failed save is shown at most (seconds).
-NOTICE_EVERY = 60
-# More errors than this within ERROR_WINDOW seconds: the app is stuck in a
-# loop of errors, so it ends and the watcher starts it again.
-ERROR_LIMIT = 50
-ERROR_WINDOW = 10
-
-
-def _notice(text: str) -> None:
-    app = App.get_running_app()
-    if isinstance(app, TimeKeeperApp):
-        with contextlib.suppress(Exception):
-            app.notice(text)
-
-
-def save_settings(settings: Settings) -> bool:
-    """Save, or log and tell when the disk is full; the app keeps running.
-
-    Invalid settings still raise ValidationError for the form to show."""
-    try:
-        storage.save_settings(settings)
-    except ValidationError:
-        raise
-    except Exception:
-        log.exception("The settings could not be saved")
-        _notice(_("The settings could not be saved. Is the disk full?"))
-        return False
-    return True
-
-
-def save_state(state: dict) -> bool:
-    """Save the countdown; it keeps running in memory when that fails."""
-    try:
-        storage.save_state(state)
-    except Exception:
-        log.exception("The state could not be saved")
-        _notice(_("The settings could not be saved. Is the disk full?"))
-        return False
-    return True
-
-
-class KeepRunning(ExceptionHandler):
-    """An error in a button or timer is logged; the app keeps running."""
-
-    def __init__(self, clock=time.monotonic):
-        super().__init__()
-        self.clock = clock
-        self.recent: list[float] = []
-
-    def handle_exception(self, inst):
-        if isinstance(inst, (KeyboardInterrupt, SystemExit)):
-            return ExceptionManager.RAISE
-        now = self.clock()
-        self.recent = [t for t in self.recent if now - t < ERROR_WINDOW]
-        self.recent.append(now)
-        if len(self.recent) > ERROR_LIMIT:
-            return ExceptionManager.RAISE  # the watcher starts the app again
-        with contextlib.suppress(Exception):
-            log.error("Error, the app keeps running", exc_info=inst)
-        _notice(_("Something went wrong. The app keeps running."))
-        return ExceptionManager.PASS
 
 
 def open_url(url: str) -> None:
@@ -1737,6 +1673,7 @@ class TimeKeeperApp(App):
         self._notice_bg_color = None
         self._notice_shown: dict[str, float] = {}
         ExceptionManager.add_handler(KeepRunning())
+        resilience.notify = self.notice
 
     # ---- kivy ----------------------------------------------------------
     def build(self):
