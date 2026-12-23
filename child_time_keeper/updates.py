@@ -256,7 +256,11 @@ KEEP_ENV = ("SDL_VIDEODRIVER",)
 
 
 def _restart_env() -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k.startswith("CTK_") or k in KEEP_ENV}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if (k.startswith("CTK_") or k in KEEP_ENV) and k != "CTK_WATCHED"
+    }
     env[RESTART_ENV] = "1"
     return env
 

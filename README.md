@@ -109,6 +109,21 @@ window, or shows the block screen again if the time is up. Time spent in standby
 or a quick reboot (within 10 min) the remaining time is restored. Otherwise the
 app starts blocked.
 
+### It keeps running
+
+`child-time-keeper` is a small watcher process that starts the app and starts
+it again within seconds when it stops for any reason other than a parent
+quitting it: a crash, the system ending it when the memory is full, or a
+window that no longer responds for 3 minutes (the app sends a heartbeat every
+10 s). Quitting from the settings ends both. When the session ends, the
+watcher ends the app and itself.
+
+The app itself does not stop when something fails: an error in a button or
+timer is logged and the app carries on, and when the disk is full the app
+starts and works with the settings it has. A save that fails shows a notice
+at the bottom of the window ("The settings could not be saved. Is the disk
+full?"); the countdown goes on in memory.
+
 ## Install (Linux, Flatpak)
 
 First, Flatpak must be installed: see the official
@@ -235,7 +250,8 @@ make flatpak    # build and install the Flatpak locally (needs flatpak-builder)
 ```
 
 Environment variables: `CTK_DRY_RUN=1` (don't really lock or shut down),
-`CTK_NO_AUTOSTART=1`, `CTK_CONFIG_DIR=<dir>`.
+`CTK_NO_AUTOSTART=1`, `CTK_CONFIG_DIR=<dir>`, `CTK_NO_WATCHDOG=1` (run the
+app without the watcher process).
 
 ### pre-commit
 
@@ -402,7 +418,8 @@ with `--delete-data` (see the rescue page).
 ## Limitations
 
 * **A determined child with technical skills can get around it.** The app
-  runs as the logged-in user, so that user can kill the process or read the
+  runs as the logged-in user, so that user can kill the watcher and the app
+  (the app alone is started again) or read the
   stored secrets (`~/.var/app/<id>/config/.../settings.sqlite3`). For a hard guarantee, give the
   child a separate standard (non-admin) account and combine this app with
   OS-level parental controls.
@@ -410,7 +427,6 @@ with `--delete-data` (see the rescue page).
   fullscreen or on top. The lock, standby and shutdown actions still work.
 * The phone's clock must not be more than about 30 s ahead of the laptop's
   (codes are accepted for 3 minutes after they changed, 30 s before).
-* The UI is English only for now.
 
 ## Report a problem
 

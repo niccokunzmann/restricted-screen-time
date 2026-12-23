@@ -26,6 +26,7 @@ upstream:
     # Built by upstream's release workflow and shipped inside the pinned
     # archive, with the app and its Python wheels.
     - portaudio
+    - mtdev
     - python3-deps
 policy:
   proprietary: false

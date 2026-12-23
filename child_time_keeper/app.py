@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 import time
 import webbrowser
 
 from kivy.app import App
+from kivy.base import ExceptionHandler, ExceptionManager
 from kivy.clock import Clock, mainthread
 from kivy.core.window import Window
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
@@ -28,12 +30,14 @@ from . import (
     diagnostics,
     focus,
     i18n,
+    storage,
     system_actions,
     theme,
     totp,
     transfer,
     tray,
     updates,
+    watchdog,
 )
 from .config import (
     APP_NAME,
@@ -67,8 +71,6 @@ from .storage import (
     load_state,
     read_legacy,
     reset_all,
-    save_settings,
-    save_state,
 )
 from .undo import UndoStack
 from .widgets import (
@@ -90,6 +92,70 @@ from .widgets import (
 )
 
 log = logging.getLogger(__name__)
+
+
+# ---- the app keeps running when something fails -------------------------
+# How often a notice about a failed save is shown at most (seconds).
+NOTICE_EVERY = 60
+# More errors than this within ERROR_WINDOW seconds: the app is stuck in a
+# loop of errors, so it ends and the watcher starts it again.
+ERROR_LIMIT = 50
+ERROR_WINDOW = 10
+
+
+def _notice(text: str) -> None:
+    app = App.get_running_app()
+    if isinstance(app, TimeKeeperApp):
+        with contextlib.suppress(Exception):
+            app.notice(text)
+
+
+def save_settings(settings: Settings) -> bool:
+    """Save, or log and tell when the disk is full; the app keeps running.
+
+    Invalid settings still raise ValidationError for the form to show."""
+    try:
+        storage.save_settings(settings)
+    except ValidationError:
+        raise
+    except Exception:
+        log.exception("The settings could not be saved")
+        _notice(_("The settings could not be saved. Is the disk full?"))
+        return False
+    return True
+
+
+def save_state(state: dict) -> bool:
+    """Save the countdown; it keeps running in memory when that fails."""
+    try:
+        storage.save_state(state)
+    except Exception:
+        log.exception("The state could not be saved")
+        _notice(_("The settings could not be saved. Is the disk full?"))
+        return False
+    return True
+
+
+class KeepRunning(ExceptionHandler):
+    """An error in a button or timer is logged; the app keeps running."""
+
+    def __init__(self, clock=time.monotonic):
+        super().__init__()
+        self.clock = clock
+        self.recent: list[float] = []
+
+    def handle_exception(self, inst):
+        if isinstance(inst, (KeyboardInterrupt, SystemExit)):
+            return ExceptionManager.RAISE
+        now = self.clock()
+        self.recent = [t for t in self.recent if now - t < ERROR_WINDOW]
+        self.recent.append(now)
+        if len(self.recent) > ERROR_LIMIT:
+            return ExceptionManager.RAISE  # the watcher starts the app again
+        with contextlib.suppress(Exception):
+            log.error("Error, the app keeps running", exc_info=inst)
+        _notice(_("Something went wrong. The app keeps running."))
+        return ExceptionManager.PASS
 
 
 def open_url(url: str) -> None:
@@ -1667,6 +1733,10 @@ class TimeKeeperApp(App):
         self._update_failures = 0
         self.restart_pending = False
         self.undo = UndoStack()
+        self._notice_label = None
+        self._notice_bg_color = None
+        self._notice_shown: dict[str, float] = {}
+        ExceptionManager.add_handler(KeepRunning())
 
     # ---- kivy ----------------------------------------------------------
     def build(self):
@@ -1695,6 +1765,10 @@ class TimeKeeperApp(App):
         self._start_tray()
         self.show_state()
         Clock.schedule_interval(self._tick, 0.25)
+        watchdog.heartbeat()
+        Clock.schedule_interval(
+            lambda _dt: watchdog.heartbeat(), watchdog.HEARTBEAT_SECONDS
+        )
         if updates.available() and self.settings.auto_update:
             self.check_for_updates(automatic=True)
 
@@ -2069,12 +2143,58 @@ class TimeKeeperApp(App):
         configured = self.settings.registered
         if configured != self._autostart_configured:
             self._autostart_configured = configured
-            autostart.set_autostart(configured)
+            try:
+                autostart.set_autostart(configured)
+            except Exception:
+                log.exception("Could not change the start at login")
+                self._autostart_configured = None
+
+    # ---- notices --------------------------------------------------------
+    def notice(self, text: str, seconds: float = 10) -> None:
+        """Show a short message at the bottom of the window, at most once per
+        NOTICE_EVERY seconds for the same text."""
+        now = time.monotonic()
+        if now - self._notice_shown.get(text, -NOTICE_EVERY) < NOTICE_EVERY:
+            return
+        self._notice_shown[text] = now
+        lbl = self._notice_label
+        if lbl is None:
+            lbl = label(text, 15, DANGER, halign="center")
+            lbl.size_hint = (1, None)
+            lbl.padding = (dp(12), dp(8))
+            with lbl.canvas.before:
+                self._notice_bg_color = Color(*theme.current.background)
+                bg = Rectangle(pos=lbl.pos, size=lbl.size)
+            lbl.bind(
+                pos=lambda _w, v: setattr(bg, "pos", v),
+                size=lambda _w, v: setattr(bg, "size", v),
+            )
+            self._notice_label = lbl
+        lbl.text = text
+        lbl.color = text_color(DANGER)
+        self._notice_bg_color.rgba = theme.current.background
+        if lbl.parent is None:
+            Window.add_widget(lbl)
+        Clock.unschedule(self._hide_notice)
+        Clock.schedule_once(self._hide_notice, seconds)
+
+    def _hide_notice(self, *_args) -> None:
+        lbl = self._notice_label
+        if lbl is not None and lbl.parent is not None:
+            lbl.parent.remove_widget(lbl)
+
+    @staticmethod
+    def _safely(step, *args) -> None:
+        """One step of the timer: when it fails, the next steps still run."""
+        try:
+            step(*args)
+        except Exception:
+            log.exception("Timer step %s failed", getattr(step, "__name__", step))
 
     def _tick(self, dt):
-        self._check_standby()
-        self._sync_autostart()
-        self.ctrl.tick(dt)
+        self._safely(self._check_standby)
+        self._safely(self._sync_autostart)
+        self._safely(self.ctrl.tick, dt)
         if self.restart_pending and self.safe_to_restart():
             self.restart_pending = False
             self.restart()

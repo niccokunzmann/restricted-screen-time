@@ -7,6 +7,18 @@ Instead, create a file in the news/ directory, see the README.
 
 <!-- towncrier release notes start -->
 
+## [0.1.36](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.36) (2026-12-23)
+
+### New features
+
+- A small watcher process keeps the app running: it starts the app again within seconds after a crash, when the system ended it because the memory was full, or when its window stopped responding. Quitting from the settings still ends it. An error in a button or timer is logged and the app carries on.
+
+### Bug fixes
+
+- The Flatpak includes libmtdev: Kivy no longer logs "cannot load libmtdev.so.1" at start, and multitouch screens work through mtdev.
+- With a full disk the app crashed at start (the database migration lock could not be written). It now starts and runs with the settings it has; a save that fails shows a notice and the countdown goes on. A migration lock left by an app ended while migrating no longer blocks the start.
+
+
 ## [0.1.35](https://github.com/niccokunzmann/restricted-screen-time/releases/tag/v0.1.35) (2026-12-21)
 
 ### New features

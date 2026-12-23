@@ -11,6 +11,7 @@ instead of /app:
     share/child-time-keeper/child_time_keeper   the app
     lib/python3.14/site-packages                its Python dependencies (wheels)
     lib/libportaudio.so.2                       PortAudio (voice messages)
+    lib/libmtdev.so.1                           mtdev (multitouch input)
     share/applications, metainfo, icons         as in the Flatpak
 
 The FlatPark package's launcher puts site-packages on PYTHONPATH and runs
@@ -116,6 +117,7 @@ def main() -> None:
         "bin/child-time-keeper",
         "share/child-time-keeper/child_time_keeper/__main__.py",
         "lib/libportaudio.so.2",
+        "lib/libmtdev.so.1",
     ):
         if not (tree / f).exists():
             raise SystemExit(f"missing from the tree: {f}")

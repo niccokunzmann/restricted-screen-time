@@ -21,6 +21,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from yoyo import get_backend, read_migrations
+from yoyo.exceptions import LockTimeout
 
 from .config import Settings, ValidationError, config_dir, voice_dir
 from .i18n import _
@@ -81,9 +82,25 @@ def migrate(path: Path | None = None) -> list[str]:
     backend = get_backend(yoyo_uri(path))
     _quick_log_data(backend)
     try:
-        with backend.lock():
-            pending = backend.to_apply(read_migrations(str(MIGRATIONS_DIR)))
-            backend.apply_migrations(pending)
+        # Only lock (which writes a row) when there is something to apply: on a
+        # full disk the app must still start with the database it has.
+        migrations = read_migrations(str(MIGRATIONS_DIR))
+        pending = backend.to_apply(migrations)
+        for attempt in (1, 2):
+            if not pending:
+                break
+            try:
+                with backend.lock():
+                    pending = backend.to_apply(migrations)
+                    backend.apply_migrations(pending)
+                break
+            except LockTimeout:
+                if attempt == 2:
+                    raise
+                # Left behind by an app that was ended while migrating. Only
+                # one app runs at a time (the instance lock), so it is stale.
+                log.warning("Breaking a stale migration lock")
+                backend.break_lock()
     finally:
         backend.connection.close()
     if new:
